@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 #
 # build/10-branding.sh — Sayanox OS Phase 1
-# Apply branding to the rootfs: locales, plymouth, GRUB theme, display manager, fonts.
+# Apply branding to the rootfs: kernel, live-boot, locales, plymouth,
+# GRUB theme, SDDM + Plasma session, live user, display manager.
 #
 # Requirements (build host): root/sudo access, Debian bookworm/trixie, network
 #
 # Usage:
 #   sudo ./build/10-branding.sh apply   # Apply Phase 1 branding to rootfs (chroot-based)
-#   sudo ./build/10-branding.sh check   # Check required tools
+#   sudo ./build/10-branding.sh check   # Check required host tools
+#
+# Environment:
+#   SAX_DESKTOP=plasma   Install KDE Plasma 6 + SDDM (default)
+#   SAX_DESKTOP=none     Text-mode live system only (no desktop, no SDDM)
+#   SAX_LIVE_USER        Live user name (default: sayanox)
+#   SAX_LIVE_PASSWORD    Live user password (default: same as SAX_LIVE_USER)
+#                        Live ISO only — the installer (Phase 3) sets real
+#                        credentials on the installed system.
 #
 
 set -euo pipefail
@@ -18,16 +27,34 @@ ROOTFS_DIR="${SAX_ROOTFS:-$REPO_ROOT/rootfs}"
 OVERLAY_DIR="$REPO_ROOT/overlay"
 BRANDING_DIR="$REPO_ROOT/branding"
 
+DESKTOP="${SAX_DESKTOP:-plasma}"
+LIVE_USER="${SAX_LIVE_USER:-sayanox}"
+LIVE_PASSWORD="${SAX_LIVE_PASSWORD:-$LIVE_USER}"
+
+# Base Phase 1 packages (installed with apt inside the chroot).
+# linux-image-amd64 + live-boot/live-config are what make the ISO
+# produced by build/20-iso.sh actually bootable as a live system.
 PHASE1_PKGS=(
+  linux-image-amd64
+  live-boot
+  live-config
+  sudo
   plymouth
   plymouth-themes
   fonts-noto-bengali
-  sddm
   grub-pc
+  grub-pc-bin
   locales
   console-setup
   keyboard-configuration
 )
+
+if [ "$DESKTOP" = "plasma" ]; then
+  PHASE1_PKGS+=(sddm kde-plasma-desktop)
+elif [ "$DESKTOP" != "none" ]; then
+  echo "!! SAX_DESKTOP must be 'plasma' or 'none' (got: $DESKTOP)" >&2
+  exit 1
+fi
 
 step() { echo "==> $*"; }
 err()  { echo "!! $*" >&2; }
@@ -36,19 +63,39 @@ require_root() {
   [ "$(id -u)" -eq 0 ] || { err "This step requires root (run with sudo)"; return 1; }
 }
 
-require_cmd() {
-  command -v "$1" >/dev/null 2>&1 || { err "Required command not found: $1"; return 1; }
-}
-
 cmd_check() {
   echo "==> Sayanox OS Phase 1 environment check"
   local missing=0
-  for c in chroot locale-gen update-locale mksquashfs grub-mkrescue xorriso; do
+  # Packages are installed inside the chroot, so the host only needs
+  # chroot itself (locale-gen, grub-mkconfig, ... run in the rootfs).
+  for c in chroot; do
     if command -v "$c" >/dev/null 2>&1; then echo "   [ok] $c"; else echo "   [miss] $c"; missing=1; fi
   done
   echo "   rootfs: $ROOTFS_DIR"
+  echo "   desktop: $DESKTOP, live user: $LIVE_USER"
+  if [ ! -d "$ROOTFS_DIR" ] || [ -z "$(ls -A "$ROOTFS_DIR" 2>/dev/null)" ]; then
+    echo "   [warn] rootfs missing/empty - run build/00-debootstrap.sh bootstrap first"
+  fi
   if [ "$missing" -ne 0 ]; then return 1; fi
-  echo "==> All tools present"
+  echo "==> All host tools present"
+}
+
+# Print the Plasma session name (desktop-file basename) installed in
+# the rootfs, preferring a *plasma* session; empty if none found.
+detect_session() {
+  local d f n session=""
+  for d in "$ROOTFS_DIR/usr/share/wayland-sessions" "$ROOTFS_DIR/usr/share/xsessions"; do
+    [ -d "$d" ] || continue
+    for f in "$d"/*.desktop; do
+      [ -e "$f" ] || continue
+      n="$(basename "$f" .desktop)"
+      case "$n" in
+        *plasma*) session="$n"; break 2 ;;
+        *) [ -n "$session" ] || session="$n" ;;
+      esac
+    done
+  done
+  printf '%s' "$session"
 }
 
 cmd_apply() {
@@ -63,7 +110,11 @@ cmd_apply() {
   cp -a "$OVERLAY_DIR/." "$ROOTFS_DIR/"
 
   step "2. Install Phase 1 packages (apt inside chroot)"
-  # Note: network is needed inside chroot; if the sandbox blocks network, run this step on the build host
+  # Network + DNS are needed inside the chroot for apt. mmdebstrap
+  # normally copies resolv.conf; refresh it from the host if present.
+  if [ -f /etc/resolv.conf ]; then
+    cp -L /etc/resolv.conf "$ROOTFS_DIR/etc/resolv.conf" || true
+  fi
   chroot "$ROOTFS_DIR" apt-get update
   chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends "${PHASE1_PKGS[@]}"
 
@@ -71,25 +122,71 @@ cmd_apply() {
   chroot "$ROOTFS_DIR" locale-gen en_US.UTF-8
   chroot "$ROOTFS_DIR" update-locale LANG=en_US.UTF-8 LC_NUMERIC=en_US.UTF-8 LC_TIME=en_US.UTF-8 LC_MONETARY=en_US.UTF-8 LC_PAPER=en_US.UTF-8 LC_MEASUREMENT=en_US.UTF-8
 
-  step "4. GRUB theme + wallpaper (boot/grub/themes/sayanox)"
+  step "4. Live user '$LIVE_USER' (sudo, password: '$LIVE_PASSWORD' — live ISO only)"
+  if chroot "$ROOTFS_DIR" id "$LIVE_USER" >/dev/null 2>&1; then
+    step "   user already exists, keeping it"
+  else
+    chroot "$ROOTFS_DIR" useradd -m -s /bin/bash -G sudo,adm,audio,video,plugdev,netdev -c "Sayanox Live" "$LIVE_USER"
+  fi
+  printf '%s:%s\n' "$LIVE_USER" "$LIVE_PASSWORD" | chroot "$ROOTFS_DIR" chpasswd
+  # Passwordless sudo is a live-session convenience only; Phase 3's
+  # installer creates the real user on the installed system.
+  mkdir -p "$ROOTFS_DIR/etc/sudoers.d"
+  cat > "$ROOTFS_DIR/etc/sudoers.d/sayanox-live" <<EOF
+# Sayanox OS live session: passwordless sudo (live ISO only).
+$LIVE_USER ALL=(ALL) NOPASSWD: ALL
+EOF
+  chmod 0440 "$ROOTFS_DIR/etc/sudoers.d/sayanox-live"
+
+  step "5. GRUB theme + wallpaper (boot/grub/themes/sayanox)"
   mkdir -p "$ROOTFS_DIR/boot/grub/themes/sayanox"
-  cp -a "$BRANDING_DIR/sayanox-wallpaper.png" "$ROOTFS_DIR/boot/grub/themes/sayanox/wallpaper.png"
+  if [ -f "$BRANDING_DIR/sayanox-wallpaper.png" ]; then
+    cp -a "$BRANDING_DIR/sayanox-wallpaper.png" "$ROOTFS_DIR/boot/grub/themes/sayanox/wallpaper.png"
+  fi
   cp -a "$OVERLAY_DIR/boot/grub/themes/sayanox/theme.txt" "$ROOTFS_DIR/boot/grub/themes/sayanox/theme.txt"
-  if command -v grub-mkconfig >/dev/null 2>&1; then
-    chroot "$ROOTFS_DIR" grub-mkconfig -o /boot/grub/grub.cfg || true
+  chroot "$ROOTFS_DIR" grub-mkconfig -o /boot/grub/grub.cfg
+
+  step "6. Plymouth theme (sayanox) + initramfs rebuild"
+  local theme
+  theme="$(chroot "$ROOTFS_DIR" plymouth-set-default-theme sayanox)"
+  if [ "$theme" != "sayanox" ]; then
+    err "Plymouth default theme is '$theme', expected 'sayanox'"
+    return 1
+  fi
+  chroot "$ROOTFS_DIR" update-initramfs -u
+
+  if [ "$DESKTOP" = "plasma" ]; then
+    step "7. Display manager (sddm) enable + live autologin"
+    # Enable from the host side: deterministic symlinks, no running
+    # systemd needed inside the chroot.
+    ln -sf /usr/lib/systemd/system/graphical.target "$ROOTFS_DIR/etc/systemd/system/default.target"
+    mkdir -p "$ROOTFS_DIR/etc/systemd/system/graphical.target.wants"
+    ln -sf /usr/lib/systemd/system/sddm.service "$ROOTFS_DIR/etc/systemd/system/graphical.target.wants/sddm.service"
+
+    local session
+    session="$(detect_session)"
+    if [ -n "$session" ]; then
+      mkdir -p "$ROOTFS_DIR/etc/sddm.conf.d"
+      cat > "$ROOTFS_DIR/etc/sddm.conf.d/10-sayanox-autologin.conf" <<EOF
+# Sayanox OS live session autologin (generated by build/10-branding.sh).
+# Session name detected from the installed Plasma session files.
+[Autologin]
+User=$LIVE_USER
+Session=$session
+Relogin=false
+EOF
+      step "   autologin: user=$LIVE_USER session=$session"
+    else
+      step "   [warn] no desktop session found in rootfs - autologin skipped, log in manually as '$LIVE_USER'"
+    fi
+  else
+    step "7. Desktop disabled (SAX_DESKTOP=none) - text-mode live session, default target graphical via multi-user"
+    ln -sf /usr/lib/systemd/system/multi-user.target "$ROOTFS_DIR/etc/systemd/system/default.target"
   fi
 
-  step "5. Set plymouth theme to default (sayanox)"
-  if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    chroot "$ROOTFS_DIR" plymouth-set-default-theme sayanox || true
-  fi
-  if command -v update-initramfs >/dev/null 2>&1; then
-    chroot "$ROOTFS_DIR" update-initramfs -u || true
-  fi
-
-  step "6. Display manager (sddm) — theme applied via overlay/etc/sddm.conf.d/sayanox.conf"
-
+  step "8. sayanox-* services intentionally NOT enabled (binaries arrive with Phase 2 in .sa)"
   step "Branding complete: $ROOTFS_DIR"
+  echo "   Live user: $LIVE_USER / password: $LIVE_PASSWORD (autologin on by default with SAX_DESKTOP=plasma)"
   echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-0.0.1.iso)"
 }
 
@@ -98,6 +195,7 @@ usage() {
 Usage: $0 {apply|check}
   apply  - Apply Phase 1 branding to rootfs (chroot-based)
   check  - Check build environment
+Environment: SAX_DESKTOP=plasma|none, SAX_LIVE_USER, SAX_LIVE_PASSWORD
 EOF
 }
 

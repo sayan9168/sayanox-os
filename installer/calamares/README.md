@@ -8,7 +8,7 @@ Planned contents:
   - logo.svg
   - welcome.qml
   - slideshow/
-- modules/           — custom Sayanois Calamares modules
+- modules/           — custom Sayanox Calamares modules
   - sayanox-welcome/
   - sayanox-branding/
 - sayanox-settings.conf

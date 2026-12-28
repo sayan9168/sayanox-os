@@ -1,9 +1,13 @@
-# Man Pages (Phase 2)
+# Man Pages
 
-Placeholder for man pages for all `sayanox-*` tools.
+Section 8 (system administration) man pages for the `sayanox-*` tools.
+`make check` verifies the generated page below is valid and up to date.
 
-Planned man pages (section 8, system administration):
-- sx(8) — Sayanox OS main CLI entrypoint
+Available:
+- sx(8) — Sayanox OS main CLI entrypoint — source `sayanox/man/sx.8`,
+  generated `overlay/usr/share/man/man8/sx.8.gz` (regenerate: `make manpages`)
+
+Planned with the Phase 2 tools:
 - sayanox-fetch(8) — system information fetcher
 - sayanox-welcome(8) — first-boot welcome screen
 - sayanox-install(8) — package/system install helper

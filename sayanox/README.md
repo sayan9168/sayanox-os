@@ -26,3 +26,9 @@ These `.sa` files are **Phase 2 stubs**. The Sayanox language syntax is
 defined in the sister repo `sayan9168/sayanox`. Replace each stub with a real
 `.sa` implementation once the language spec is final, then package each as a
 `.deb` per `packages/manifest.txt`.
+
+## Man page
+
+`sx(8)` source lives in `man/sx.8`; run `make manpages` to regenerate
+`overlay/usr/share/man/man8/sx.8.gz`. The other seven man pages arrive
+with their Phase 2 tools (see `docs/MAN_PAGES.md`).

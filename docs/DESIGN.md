@@ -27,9 +27,11 @@ overlay/                Files copied on top of rootfs (branding, config, service
 branding/               Wallpaper, themes, visual identity
 build/00-debootstrap.sh Phase 0 — rootfs + QEMU image
 build/10-branding.sh    Phase 1 — locales, plymouth, GRUB theme, SDDM, fonts
-build/20-iso.sh         Phase 1 — squashfs + GRUB → sayanox-0.0.1.iso
-Makefile                Build orchestrator (bootstrap, branding, iso, image, check, clean)
-.github/workflows/ci.yml CI — shell syntax validation, Bengali-free check
+build/20-iso.sh         Phase 1 — squashfs + GRUB → sayanox-0.0.1.iso (+ .sha256)
+build/check.py          Repository validation used by `make check` and CI
+sayanox/man/sx.8        sx(8) man page source (`make manpages` → overlay sx.8.gz)
+Makefile                Build orchestrator (phase1, bootstrap, branding, iso, image, manpages, check, clean)
+.github/workflows/ci.yml CI — make check + Bengali-free text check
 ```
 
 Each `build/*.sh` script takes a single subcommand and requires a Debian 13 host with root/sudo. They are build definitions, not sandbox-executable.
@@ -48,8 +50,9 @@ Each `build/*.sh` script takes a single subcommand and requires a Debian 13 host
 
 - GRUB theme: `boot/grub/themes/sayanox/` (theme.txt + wallpaper.png)
 - Plymouth theme: `usr/share/plymouth/themes/sayanox/`
-- SDDM theme config: `etc/sddm.conf.d/sayanox.conf`
-- KDE Plasma 6 global theme: Phase 2
+- SDDM theme config: `etc/sddm.conf.d/sayanox.conf`; theme at `usr/share/sddm/themes/sayanox/`
+- Live user `sayanox` (password `sayanox`, SDDM autologin with the detected Plasma session; created by build/10-branding.sh)
+- KDE Plasma 6 global theme: Phase 2 (Phase 1 installs the stock Plasma session)
 - MOTD: `etc/motd` — English welcome message at login
 - Issue: `etc/issue` / `etc/issue.net` — pre-login banner
 
@@ -69,14 +72,14 @@ All Sayanox services are systemd units installed under `usr/lib/systemd/system/`
 Only `.deb` packages; never forks Debian repos.
 
 
-## 7. Versioning
+## 9. Versioning
 
 - `sayanox-0.0.1` — Phase 0/1 development bootable (rootfs + ISO)
 - `sayanox-0.1-alpha` — Phase 2 milestone (Sayanox toolchain in `.sa`, own APT repo)
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 8. Constraints (hard, from roadmap)
+## 10. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.
