@@ -26,8 +26,10 @@ Read the locked decisions in `docs/ROADMAP.md` ("Hard Constraints") and
 ## Build scripts
 
 - `build/00-debootstrap.sh` — Phase 0 rootfs (mmdebstrap)
-- `build/10-branding.sh`  — Phase 1 branding overlay
-- `build/20-iso.sh`       — Phase 1 squashfs + GRUB ISO
+- `build/10-branding.sh`  — Phase 1 branding (kernel, live user, Plymouth, GRUB, SDDM)
+- `build/20-iso.sh`       — Phase 1 squashfs + GRUB ISO (+ .sha256)
+- `build/check.py`        — repository validation (`make check`, no root needed)
+- `make manpages`         — regenerate `sx(8)` (.gz) from `sayanox/man/sx.8`
 
 Run on a Debian 13 build host with root/sudo. Not intended to run in a
 sandboxed environment (no network inside chroot).

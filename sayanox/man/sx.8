@@ -1,0 +1,101 @@
+.TH SX 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sx \- Sayanox OS command-line entrypoint
+.SH SYNOPSIS
+.B sx
+.RI [ command ]
+.RI [ options ]
+.PP
+.B sx fetch
+.br
+.B sx welcome
+.br
+.B sx install
+.IR package " ..."
+.br
+.B sx update
+.br
+.B sx doctor
+.br
+.B sx backup
+.RI [ create | restore ]
+.br
+.B sx driver
+.RI [ list | install | remove ]
+.SH DESCRIPTION
+.B sx
+is the main command-line entrypoint of Sayanox OS.
+It dispatches to the individual
+.BR sayanox-*
+tools installed under
+.IR /usr/bin :
+.TP
+.B fetch
+Print system information (OS, kernel, uptime, shell, packages).
+Runs
+.BR sayanox-fetch (8).
+.TP
+.B welcome
+Show the first-boot welcome screen.
+Runs
+.BR sayanox-welcome (8).
+.TP
+.B install
+Install .deb packages through the system package manager.
+Runs
+.BR sayanox-install (8).
+.TP
+.B update
+Refresh package lists and upgrade installed .deb packages.
+Runs
+.BR sayanox-update (8).
+.TP
+.B doctor
+Run system diagnostics and report problems with suggested fixes.
+Runs
+.BR sayanox-doctor (8).
+.TP
+.B backup
+Create or restore a system backup.
+Runs
+.BR sayanox-backup (8).
+.TP
+.B driver
+List, install, or remove hardware drivers.
+Runs
+.BR sayanox-driver (8).
+.PP
+With no command,
+.B sx
+prints a short usage summary.
+Every
+.B sayanox-*
+tool is written in the Sayanox language (.sa); only .deb packages
+are used, and the upstream Debian repositories are never forked.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-\-version
+Print the Sayanox OS version and exit.
+.SH FILES
+.TP
+.I /usr/bin/sx
+This entrypoint (Debian package: sayanox-sx).
+.TP
+.I /usr/bin/sayanox\-*
+Individual tools dispatched by sx.
+.TP
+.I /usr/lib/sayanox/stdlib
+Shared Sayanox standard library used by the tools.
+.SH SEE ALSO
+.BR sayanox-fetch (8),
+.BR sayanox-welcome (8),
+.BR sayanox-install (8),
+.BR sayanox-update (8),
+.BR sayanox-doctor (8),
+.BR sayanox-backup (8),
+.BR sayanox-driver (8)
+.SH VERSION
+Sayanox OS 0.1-alpha (Phase 2 identity layer).

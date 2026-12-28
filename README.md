@@ -39,12 +39,13 @@
 
 - [x] Repository created
 - [x] Phase 0: mmdebstrap minbase Trixie rootfs + QEMU boot (build/00-debootstrap.sh) — merged on `arena/f8d691f5-sayanox-os`
-- [ ] Phase 1: Branding + live ISO — in progress (overlay/, build/10-branding.sh, build/20-iso.sh)
+- [x] Phase 1 code-complete: kernel + live-boot, live user/autologin, SDDM theme, GRUB/Plymouth branding, squashfs ISO + sha256 (`overlay/`, `build/10-branding.sh`, `build/20-iso.sh`)
+- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-0.0.1.iso` + QEMU boot test
 
 ## Roadmap (plan of record, 6 phases)
 
 - **Phase 0** — Foundation: mmdebstrap Debian 13 "trixie" minbase rootfs (x86_64), boot in QEMU. (`build/00-debootstrap.sh`)
-- **Phase 1** — Branding + live ISO: `/etc/os-release` (`ID_LIKE=debian`), GRUB theme, Plymouth, `fonts-noto-bengali`, locale `en_US.UTF-8` (all-English default at boot), display manager, squashfs + GRUB → `sayanox-0.0.1.iso`.
+- **Phase 1** — Branding + live ISO: `/etc/os-release` (`ID_LIKE=debian`), GRUB theme, Plymouth, `fonts-noto-bengali`, locale `en_US.UTF-8` (all-English default at boot), display manager, squashfs + GRUB → `sayanox-0.0.1.iso` (code-complete in `build/10-branding.sh` + `build/20-iso.sh`; host build/QEMU test pending).
 - **Phase 2** — Identity layer: `sx` as `.deb` at `/usr/bin/sx` + stdlib at `/usr/lib/sayanox/stdlib`, `.sa` MIME `text/x-sayanox`, editor grammar, man pages, all 7 `sayanox-*` tools in `.sa`, own APT repo (`deb.sayanox.org`, aptly+gpg+`sayanox-archive-keyring`), full visual identity. → `sayanox-0.1-alpha`
 - **Phase 3** — Calamares installer + branding, LUKS, UEFI+Secure Boot (Debian signed shim), website, DistroWatch → `sayanox-0.2`
 - **Phase 4** — Differentiation: `sxpkg`, `linux-image-sayanox`, TUI apps in `.sa`, GTK4/Qt bindings, first GUI app in `.sa`, Bengali-first features (IME/TTS/offline dictionary), low-spec profile → `sayanox-1.0`
@@ -54,10 +55,20 @@
 
 Base Debian 13 "trixie" (not LFS, not Arch) · mmdebstrap (not debootstrap) · x86_64 only first · KDE Plasma 6 · Calamares · `.deb` only, never a new package format · `ID_LIKE=debian` mandatory · never fork Debian's repos · no Debian trademarks · every `sayanox-*` user-facing tool written in `.sa`, zero Python/bash.
 
-- [ ] Phase 1: Branding + live ISO — in progress (overlay/, build/10-branding.sh, build/20-iso.sh)
-- [ ] Phase 2: Sayanox toolchain integration
-- [ ] Phase 3: Core utilities & branding
-- [ ] Phase 4: Package system + Flatpak support
+## Build the live ISO (Phase 1)
+
+On a Debian 13 host with root/sudo:
+
+```bash
+sudo apt install mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86
+make phase1      # bootstrap + branding + iso (sayanox-0.0.1.iso + .sha256)
+# or step by step:  make bootstrap && make branding && make iso
+qemu-system-x86_64 -cdrom sayanox-0.0.1.iso -m 2048
+make check       # validate scripts + repo files (no root needed)
+make manpages    # regenerate sx(8) .gz from sayanox/man/sx.8
+```
+
+Live login: user `sayanox`, password `sayanox` (autologin by default when Plasma is installed). `SAX_DESKTOP=none make branding` builds a text-mode ISO without the desktop.
 
 ## Repository Structure
 
@@ -70,18 +81,21 @@ sayanox-os/
 │   └── ROADMAP.md
 ├── build/
 │   ├── 00-debootstrap.sh   # Phase 0 — mmdebstrap rootfs
-│   ├── 10-branding.sh      # Phase 1 — branding (locales, plymouth, GRUB, SDDM)
-│   └── 20-iso.sh           # Phase 1 — squashfs + GRUB → ISO
+│   ├── 10-branding.sh      # Phase 1 — branding (kernel, live user, plymouth, GRUB, SDDM)
+│   ├── 20-iso.sh           # Phase 1 — squashfs + GRUB → ISO (+ sha256)
+│   └── check.py            # repo validation (make check)
 ├── overlay/
 │   ├── etc/...             # rootfs overlay (os-release, issue, hostname, locale, …)
 │   ├── boot/grub/themes/sayanox/   # GRUB theme + wallpaper
-│   └── usr/share/plymouth/themes/sayanox/   # Plymouth splash
+│   ├── usr/share/plymouth/themes/sayanox/   # Plymouth splash
+│   └── usr/share/sddm/themes/sayanox/       # SDDM login theme
 ├── branding/
 │   └── sayanox-wallpaper.png
 ├── packages/               # Phase 2+ (.deb lists for sayanox-* tools)
 │   └── manifest.txt
 ├── sayanox/                # Phase 2 (sayanox-* tools written in .sa)
 │   ├── README.md
+│   ├── man/sx.8            # sx(8) man page source (make manpages)
 │   └── tools/
 │       ├── sx.sa
 │       ├── sayanox-fetch.sa

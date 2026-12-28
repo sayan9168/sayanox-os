@@ -5,6 +5,7 @@
 rootfs/
 image/
 sayanox-0.0.1.iso
+sayanox-0.0.1.iso.sha256
 sayanox-0.0.1.img
 
 # mmdebstrap / debootstrap caches
