@@ -1,0 +1,25 @@
+# Sayanox OS Calamares branding (Phase 3)
+# Keys per Calamares branding component spec. Welcome page uses the
+# "branding" style (welcomeImage + product fields below); the install
+# slideshow is show.qml in this directory.
+componentName: sayanox
+
+componentVersion: 0.2.0
+
+supportedLanguages: en
+
+welcomeStyle: branding
+
+welcomeImage: welcome.png
+
+productName: Sayanox OS
+productVersion: 0.2.0
+productAuthor: Sayan Mahata
+productUrl: https://github.com/sayan9168/sayanox-os
+productLogo: logo.svg
+
+bootloaderEntryName: Sayanox OS
+
+installerName: Sayanox OS Installer
+
+slideshow: show.qml

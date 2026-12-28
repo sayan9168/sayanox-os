@@ -40,9 +40,11 @@
 - [x] Repository created
 - [x] Phase 0: mmdebstrap minbase Trixie rootfs + QEMU boot (build/00-debootstrap.sh) — merged on `arena/f8d691f5-sayanox-os`
 - [x] Phase 1 code-complete: kernel + live-boot, live user/autologin, SDDM theme, GRUB/Plymouth branding, squashfs ISO + sha256 (`overlay/`, `build/10-branding.sh`, `build/20-iso.sh`)
-- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-0.0.1.iso` + QEMU boot test
-- [x] Phase 2 code-complete: all 7 `sayanox-*` tools + `sx` implemented in Sayanox (`.sa`), shared stdlib, 8 man pages, editor grammars, `.deb` packaging + APT repo scaffold (`sayanox/`, `build/30-packages.sh`, `build/40-repo.sh`, `editors/`)
-- [ ] Phase 2 host steps: build the debs with gen2 + publish `deb.sayanox.org` (needs domain + signing key) + ISO rebuild including the debs
+- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-0.2.0.iso` + QEMU boot test
+- [x] Phase 2 code-complete: all 7 `sayanox-*` tools + `sx` implemented in Sayanox (`.sa`), shared stdlib, 8 man pages, editor grammars, `.deb` packaging + APT repo scaffold (`sayanox/`, `build/30-packages.sh`, `build/40-repo.sh`, `editors/`); merged via PR #4, CI gen2 build green
+- [ ] Phase 2 host steps: publish `deb.sayanox.org` (needs domain + signing key) + ISO rebuild including the debs
+- [x] Phase 3 code-complete: Calamares installer + branding (`installer/calamares/`), LUKS via partition module, Secure Boot ISO chain (`SAX_SECURE_BOOT=1`), `sx dev` toggle, website (`website/`, GitHub Pages), DistroWatch text (`docs/DISTROWATCH.md`)
+- [ ] Phase 3 host steps: full install test on Debian 13/QEMU, Secure Boot verification on hardware, website screenshots → `sayanox-0.2.0` milestone
 
 ## Roadmap (plan of record, 6 phases)
 
@@ -80,11 +82,15 @@ sayanox-os/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DESIGN.md
+│   ├── MAN_PAGES.md
+│   ├── DISTROWATCH.md      # Phase 3 — DistroWatch submission draft
 │   └── ROADMAP.md
 ├── build/
 │   ├── 00-debootstrap.sh   # Phase 0 — mmdebstrap rootfs
-│   ├── 10-branding.sh      # Phase 1 — branding (kernel, live user, plymouth, GRUB, SDDM)
-│   ├── 20-iso.sh           # Phase 1 — squashfs + GRUB → ISO (+ sha256)
+│   ├── 10-branding.sh      # Phase 1 — branding (kernel, live user, plymouth, GRUB, SDDM); Phase 3 Calamares (8b)
+│   ├── 20-iso.sh           # Phase 1 — squashfs + GRUB → ISO (+ sha256); Phase 3 Secure Boot (7b)
+│   ├── 30-packages.sh      # Phase 2 — gen2-compile .sa tools → .deb packages
+│   ├── 40-repo.sh          # Phase 2 — publish debs to deb.sayanox.org (aptly)
 │   └── check.py            # repo validation (make check)
 ├── overlay/
 │   ├── etc/...             # rootfs overlay (os-release, issue, hostname, locale, …)
@@ -106,12 +112,19 @@ sayanox-os/
 │       ├── sayanox-update.sa
 │       ├── sayanox-doctor.sa
 │       ├── sayanox-backup.sa
-│       └── sayanox-driver.sa
-├── installer/              # Phase 3 (Calamares branding, planned)
-│   └── README.md
+│       ├── sayanox-driver.sa
+│       └── sayanox-dev.sa        # Phase 3 — developer toolchain toggle
+├── installer/              # Phase 3 — Calamares installer + branding
+│   ├── README.md
+│   ├── sayanox-installer.desktop   # live-session autostart (live media only)
+│   └── calamares/          # settings.conf, branding/sayanox, modules/
 ├── packages/repo/          # Phase 2 APT repo placeholder (deb.sayanox.org)
 │   └── README.md
-├── .github/workflows/ci.yml    # CI: syntax validation + English-only check
+├── website/                # Phase 3 — project website (GitHub Pages)
+│   ├── index.html
+│   └── logo.svg
+├── .github/workflows/ci.yml    # CI: checks + gen2 build + smoke test
+├── .github/workflows/pages.yml # CI: deploy website/ to GitHub Pages
 ├── Makefile                    # Build orchestrator
 ├── .gitignore                  # Build artifacts excluded
 ├── LICENSE                     # MIT

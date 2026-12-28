@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayanox OS — a Linux distribution built with its own language</title>
+<meta name="description" content="Sayanox OS is a Linux-based operating system built on Debian 13 with KDE Plasma 6, where the Sayanox programming language is a first-class citizen: system tools are written in .sa.">
+<style>
+  :root {
+    --bg: #1E2A38;
+    --panel: #2E3B4E;
+    --text: #FFFFFF;
+    --muted: #B8C4D4;
+    --accent: #6FC3FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "DejaVu Sans", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header, main, footer { max-width: 880px; margin: 0 auto; padding: 24px; }
+  header { text-align: center; padding-top: 56px; }
+  header img { width: 96px; height: 96px; }
+  h1 { font-size: 2.4rem; margin: 16px 0 8px; }
+  .tagline { color: var(--muted); font-size: 1.15rem; margin: 0; }
+  h2 { margin-top: 40px; font-size: 1.5rem; }
+  .card {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .card h3 { margin-top: 0; }
+  ul { padding-left: 22px; }
+  code, pre {
+    font-family: "DejaVu Sans Mono", ui-monospace, monospace;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+  }
+  code { padding: 1px 6px; }
+  pre { padding: 16px; overflow-x: auto; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+  footer { color: var(--muted); font-size: 0.9rem; text-align: center; padding-bottom: 48px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="Sayanox OS logo">
+  <h1>Sayanox OS</h1>
+  <p class="tagline">A Linux distribution built with its own programming language.</p>
+</header>
+
+<main>
+  <p>
+    Sayanox OS is a Linux-based operating system built on
+    <strong>Debian 13 “trixie”</strong> with <strong>KDE Plasma 6</strong>.
+    Its system tools — <code>sx fetch</code>, <code>sx doctor</code>,
+    <code>sx install</code>, <code>sx backup</code> and more — are written
+    in <strong>Sayanox</strong>, a programming language designed for this
+    system, and shipped as ordinary <code>.deb</code> packages. No new
+    package format, no forked Debian repositories.
+  </p>
+
+  <h2>Highlights</h2>
+  <div class="card">
+    <h3>Language-first userspace</h3>
+    <ul>
+      <li>Every <code>sayanox-*</code> tool is written in Sayanox (<code>.sa</code>) — zero Python/bash user-facing tools.</li>
+      <li>Tools are compiled with the self-hosted gen2 compiler (<code>.sa</code> → C → native binary).</li>
+      <li>Shared standard library at <code>/usr/lib/sayanox/stdlib</code>; sources ship in each package for self-hosting.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Debian base, familiar tools</h3>
+    <ul>
+      <li><code>ID_LIKE=debian</code> keeps every Debian repository and <code>.deb</code> working.</li>
+      <li>Calamares graphical installer with Sayanox branding, UEFI support, LUKS encryption, and an optional Secure Boot ISO chain (Debian signed shim).</li>
+      <li><code>sx dev on/off/status</code> toggles the developer toolchain (build-essential + git) — build the Sayanox compiler on the system itself.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>All-English by default</h3>
+    <ul>
+      <li>Boot locale is <code>en_US.UTF-8</code>; Bengali (<code>bn_IN.UTF-8</code>, fonts included) is an optional add-on.</li>
+    </ul>
+  </div>
+
+  <h2>Try the tools</h2>
+  <pre>sx fetch        # OS, kernel, uptime, memory, CPU
+sx doctor       # system self-check
+sx dev status   # developer toolchain status
+man sx          # all commands are documented in section 8</pre>
+
+  <h2>Download</h2>
+  <p>
+    Sayanox OS 0.2.0 is under active development. Source builds and
+    packages are on
+    <a href="https://github.com/sayan9168/sayanox-os">GitHub</a>;
+    bootable ISO images are produced by
+    <code>make phase1</code> on a Debian 13 host (see the repository
+    README) and will be published with each milestone.
+  </p>
+
+  <h2>Source code</h2>
+  <ul>
+    <li><a href="https://github.com/sayan9168/sayanox-os">sayanox-os</a> — the operating system</li>
+    <li><a href="https://github.com/sayan9168/sayanox">sayanox</a> — the programming language and compiler</li>
+  </ul>
+</main>
+
+<footer>
+  <p>Sayanox OS is an independent project and is not affiliated with Debian or the KDE project.<br>
+  Built by Sayan Mahata. MIT licensed.</p>
+</footer>
+</body>
+</html>

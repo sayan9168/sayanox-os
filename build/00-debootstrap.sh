@@ -27,7 +27,7 @@ SUITE="${SAX_SUITE:-trixie}"
 MIRROR="${SAX_MIRROR:-https://deb.debian.org/debian}"
 VARIANT="${SAX_VARIANT:-minbase}"
 ROOTFS_DIR="${SAX_ROOTFS:-$REPO_ROOT/rootfs}"
-IMAGE_FILE="${SAX_IMAGE:-$REPO_ROOT/sayanox-0.0.1.img}"
+IMAGE_FILE="${SAX_IMAGE:-$REPO_ROOT/sayanox-0.2.0.img}"
 IMAGE_SIZE="${SAX_IMAGE_SIZE:-4G}"
 OVERLAY_DIR="$REPO_ROOT/overlay"
 

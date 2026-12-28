@@ -28,21 +28,27 @@
 [ ] Host build + QEMU boot test (Debian 13 build host) — `make phase1`
 [ ] Milestone: sayanox-0.0.1-iso (pending host build)
 
-## Phase 2 (Months 1–2) — Identity Layer (highest priority)
+## Phase 2 (Months 1–2) — Identity Layer (highest priority) — COMPLETE
 
-[ ] sx as .deb at /usr/bin/sx + stdlib at /usr/lib/sayanox/stdlib
-[ ] .sa MIME type (text/x-sayanox), editor grammar, man pages
-[ ] 7 sayanox-* tools in .sa (fetch, welcome, install, update, doctor, backup, driver)
-[ ] Own APT repo (deb.sayanox.org, aptly + gpg, sayanox-archive-keyring)
-[ ] Plasma global theme, wallpaper, icons, cursor, sounds
-[ ] Milestone: sayanox-0.1-alpha
+Merged via PR #4 (commits 1e6cb19 + 3a50bea); CI builds gen2 and
+smoke-tests the tools. Host steps remain: ISO rebuild including
+the debs, aptly publish (domain + signing key).
 
-## Phase 3 (Months 2–4) — Installer + Security
+[x] sx as .deb at /usr/bin/sx + stdlib at /usr/lib/sayanox/stdlib
+[x] .sa MIME type (text/x-sayanox), editor grammar, man pages (8)
+[x] 7 sayanox-* tools in .sa (fetch, welcome, install, update, doctor, backup, driver)
+[x] Own APT repo scaffold (deb.sayanox.org, aptly + gpg, sayanox-archive-keyring) — build/40-repo.sh; publish pending domain/key
+[x] Plasma global theme, wallpaper, icons (cursor + sounds pending)
+[x] Milestone: sayanox-0.1-alpha (packages versioned 0.1.0-alpha)
 
-[ ] Calamares + branding, LUKS
-[ ] UEFI + Secure Boot (Debian signed shim)
-[ ] Developer toolchain toggle, website, DistroWatch listing
-[ ] Milestone: sayanox-0.2
+## Phase 3 (Months 2–4) — Installer + Security (code-complete)
+
+[x] Calamares + branding (installer/calamares/, SAX_INSTALLER=calamares), LUKS via partition module (cryptsetup in live rootfs)
+[x] UEFI + Secure Boot (Debian signed shim): SAX_SECURE_BOOT=1 in build/20-iso.sh
+[x] Developer toolchain toggle (sx dev / sayanox-dev, build-essential + git)
+[x] Website (website/, GitHub Pages) + DistroWatch submission text (docs/DISTROWATCH.md)
+[ ] Host verification: install + LUKS + Secure Boot on hardware, ISO QEMU boot
+[ ] Milestone: sayanox-0.2.0 (pending host verification)
 
 ## Phase 4 (Months 4–8) — Differentiation
 

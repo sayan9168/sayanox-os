@@ -49,6 +49,7 @@ REQUIRED = [
     "sayanox/tools/sayanox-doctor.sa",
     "sayanox/tools/sayanox-backup.sa",
     "sayanox/tools/sayanox-driver.sa",
+    "sayanox/tools/sayanox-dev.sa",
     "sayanox/stdlib/text.sa",
     "sayanox/stdlib/proc.sa",
     "sayanox/stdlib/sysinfo.sa",
@@ -60,6 +61,7 @@ REQUIRED = [
     "sayanox/man/sayanox-doctor.8",
     "sayanox/man/sayanox-backup.8",
     "sayanox/man/sayanox-driver.8",
+    "sayanox/man/sayanox-dev.8",
     "overlay/usr/share/man/man8/sx.8.gz",
     "overlay/usr/share/man/man8/sayanox-fetch.8.gz",
     "overlay/usr/share/man/man8/sayanox-welcome.8.gz",
@@ -68,9 +70,26 @@ REQUIRED = [
     "overlay/usr/share/man/man8/sayanox-doctor.8.gz",
     "overlay/usr/share/man/man8/sayanox-backup.8.gz",
     "overlay/usr/share/man/man8/sayanox-driver.8.gz",
+    "overlay/usr/share/man/man8/sayanox-dev.8.gz",
     "editors/vscode/sayanox.tmLanguage.json",
     "editors/vim/syntax/sayanox.vim",
     "packages/repo/aptly.conf",
+    # Phase 3: Calamares installer + branding
+    "installer/calamares/settings.conf",
+    "installer/calamares/branding/branding.desc",
+    "installer/calamares/branding/logo.svg",
+    "installer/calamares/branding/show.qml",
+    "installer/calamares/branding/welcome.png",
+    "installer/calamares/modules/partition.conf",
+    "installer/calamares/modules/users.conf",
+    "installer/calamares/modules/unpackfs.conf",
+    "installer/calamares/modules/displaymanager.conf",
+    "installer/sayanox-installer.desktop",
+    # Phase 3: website + CI + submission draft
+    "website/index.html",
+    "website/logo.svg",
+    ".github/workflows/pages.yml",
+    "docs/DISTROWATCH.md",
 ]
 
 failures = []
@@ -189,6 +208,20 @@ def main():
                 base = "sx" if name == "sayanox-sx" else name
                 if not (ROOT / f"sayanox/tools/{base}.sa").is_file():
                     fail(f"manifest package {name} has no source sayanox/tools/{base}.sa")
+
+    # 9b. Calamares config must select the Sayanox branding and unpack
+    #     the live squashfs (Phase 3 install contract).
+    calamares = ROOT / "installer/calamares"
+    settings = calamares / "settings.conf"
+    if settings.is_file():
+        text = settings.read_text(encoding="utf-8", errors="ignore")
+        if "branding: sayanox" not in text:
+            fail("installer/calamares/settings.conf must select 'branding: sayanox'")
+    unpack = calamares / "modules/unpackfs.conf"
+    if unpack.is_file():
+        text = unpack.read_text(encoding="utf-8", errors="ignore")
+        if "filesystem.squashfs" not in text:
+            fail("installer/calamares/modules/unpackfs.conf must unpack the live squashfs")
 
     # 10. Required files must exist.
     for rel in REQUIRED:

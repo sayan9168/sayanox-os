@@ -72,14 +72,31 @@ All Sayanox services are systemd units installed under `usr/lib/systemd/system/`
 Only `.deb` packages; never forks Debian repos.
 
 
-## 9. Versioning
+## 9. Toolchain, Packaging and Repository (Phase 2)
+
+- **Compiler lane**: the `sayanox-*` tools are compiled with the **gen2** lane of `sayan9168/sayanox` (`selfhost/gen2`: .sa -> C -> `cc`). Only gen2 provides the full builtin set the tools need (`run_command`, `exit`, `numstr`, `getenv`, `path_kind`, `spawn`, ...); the checked-in native anchor implements core builtins only and cannot drive apt/tar.
+- **Stdlib**: `sayanox/stdlib/*.sa` (`text`, `proc`, `sysinfo`) is spliced into each tool with textual `use` under explicit `tx_`/`pr_`/`si_` prefixes, and shipped by the `sayanox-stdlib` package to `/usr/lib/sayanox/stdlib`.
+- **Packages**: `build/30-packages.sh` builds one .deb per tool (`/usr/bin/<tool>` binary + `/usr/lib/sayanox/tools/<tool>.sa` source + man page), plus `sayanox-sx` (the dispatcher, depends on all tools) and `sayanox-stdlib`. The `.deb`-only and `ID_LIKE=debian` constraints are unchanged.
+- **APT repository**: `build/40-repo.sh` + `packages/repo/aptly.conf` publish `deb.sayanox.org` (aptly + gpg). The overlay ships the sources entry disabled until publishing; the `sayanox-archive-keyring` package installs the signing key (see `packages/keyring/README.md` — key generation is a maintainer secret step).
+- **Editors**: VS Code TextMate grammar vendored from `sayan9168/sayanox` (`grammars/`) plus a Vim syntax file (`editors/`); the `.sa` MIME type already shipped in Phase 1.
+- **Plasma identity**: colorscheme (`Sayanox.colors`), wallpaper package and icon theme in the overlay (palette matches Plymouth/GRUB/SDDM). Cursor theme and sounds remain pending.
+
+## 10. Installer, Secure Boot and Developer Toggle (Phase 3)
+
+- **Installer**: Calamares branding + settings in `installer/calamares/` (`branding/sayanox`, module configs for partition/users/unpackfs/displaymanager), installed into the live rootfs by `build/10-branding.sh` when `SAX_INSTALLER=calamares` (default for the Plasma live session; `SAX_INSTALLER=none` builds an installer-less ISO). The live desktop autostarts Calamares only when booted from live media. Installation copies the live squashfs (`/run/live/medium/live/filesystem.squashfs`); the enabled `sayanox-*` services and SDDM autologin carry over to the installed system.
+- **LUKS**: root encryption is offered by the Calamares partition module; the live rootfs ships `cryptsetup` for it. Layout/passphrase flow must be verified on a host install.
+- **UEFI + Secure Boot**: `build/20-iso.sh` embeds the host's unsigned GRUB EFI image via `grub-mkrescue` by default. With `SAX_SECURE_BOOT=1` on a host that has Debian's signed chain (`shim-signed` + `grub-efi-amd64-signed`, Microsoft-signed via Debian), the ISO instead carries `EFI/BOOT/BOOTX64.EFI` (shim) + signed GRUB + `grub.cfg` for the signed boot path. Secure Boot verification on real hardware is a host step.
+- **Developer toggle**: `sx dev on|off|status` (`sayanox-dev`) installs/removes `build-essential` + `git` via apt-get — the host tools needed to build the Sayanox compiler itself.
+- **Website**: static site in `website/` deployed to GitHub Pages by `.github/workflows/pages.yml` (enable Pages in repo settings; custom domain `sayanox.org` is a DNS step). DistroWatch submission text prepared in `docs/DISTROWATCH.md` (submission needs host screenshots + the built ISO).
+
+## 11. Versioning
 
 - `sayanox-0.0.1` — Phase 0/1 development bootable (rootfs + ISO)
 - `sayanox-0.1-alpha` — Phase 2 milestone (Sayanox toolchain in `.sa`, own APT repo)
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 11. Constraints (hard, from roadmap)
+## 12. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.

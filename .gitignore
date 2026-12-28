@@ -7,9 +7,9 @@ image/
 build/packages/
 build/pkg-stage/
 sayanox-lang/
-sayanox-0.0.1.iso
-sayanox-0.0.1.iso.sha256
-sayanox-0.0.1.img
+sayanox-0.2.0.iso
+sayanox-0.2.0.iso.sha256
+sayanox-0.2.0.img
 
 # mmdebstrap / debootstrap caches
 *.deb

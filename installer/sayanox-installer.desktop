@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Sayanox OS
+Comment=Install Sayanox OS to disk (Calamares)
+Exec=/bin/sh -c "test -e /run/live/medium/live/filesystem.squashfs && exec /usr/bin/calamares"
+Icon=sayanox
+Terminal=false
+Categories=System;
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
