@@ -79,7 +79,7 @@ Only `.deb` packages; never forks Debian repos.
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 10. Constraints (hard, from roadmap)
+## 11. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.

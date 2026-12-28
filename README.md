@@ -41,6 +41,8 @@
 - [x] Phase 0: mmdebstrap minbase Trixie rootfs + QEMU boot (build/00-debootstrap.sh) — merged on `arena/f8d691f5-sayanox-os`
 - [x] Phase 1 code-complete: kernel + live-boot, live user/autologin, SDDM theme, GRUB/Plymouth branding, squashfs ISO + sha256 (`overlay/`, `build/10-branding.sh`, `build/20-iso.sh`)
 - [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-0.0.1.iso` + QEMU boot test
+- [x] Phase 2 code-complete: all 7 `sayanox-*` tools + `sx` implemented in Sayanox (`.sa`), shared stdlib, 8 man pages, editor grammars, `.deb` packaging + APT repo scaffold (`sayanox/`, `build/30-packages.sh`, `build/40-repo.sh`, `editors/`)
+- [ ] Phase 2 host steps: build the debs with gen2 + publish `deb.sayanox.org` (needs domain + signing key) + ISO rebuild including the debs
 
 ## Roadmap (plan of record, 6 phases)
 

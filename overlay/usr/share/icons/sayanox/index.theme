@@ -1,0 +1,20 @@
+# Sayanox OS icon theme (Phase 2 identity layer)
+# Inherits Breeze (KDE Plasma 6 default on Debian trixie) and only
+# overrides the Sayanox-owned icons below.
+[Icon Theme]
+Name=Sayanox
+Comment=Sayanox OS icon theme
+Inherits=breeze,Adwaita,hicolor
+Directories=scalable/apps,scalable/mimetypes
+
+[scalable/apps]
+Size=48
+MinSize=16
+MaxSize=256
+Type=Scalable
+
+[scalable/mimetypes]
+Size=48
+MinSize=16
+MaxSize=256
+Type=Scalable
