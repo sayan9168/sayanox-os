@@ -1,0 +1,37 @@
+.TH SAYANOX-WELCOME 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-welcome \- print the Sayanox OS welcome screen
+.SH SYNOPSIS
+.B sayanox-welcome
+.RI [ options ]
+.SH DESCRIPTION
+.B sayanox-welcome
+prints the first-boot welcome text: what Sayanox OS is, its base
+(Debian 13 trixie, x86_64), the all-English boot default, and the
+most useful
+.B sx
+commands. The
+.B sayanox-welcome.service
+unit runs it once when
+.I /run/sayanox/first-boot
+exists.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Welcome text printed.
+.TP
+.B 2
+Usage error (unknown option).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-fetch (8),
+.BR sayanox-doctor (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

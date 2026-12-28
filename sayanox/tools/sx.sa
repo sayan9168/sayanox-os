@@ -1,16 +1,60 @@
-// sayanox/tools/sx.sa — Sayanox OS main CLI entrypoint
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sx.sa -- Sayanox OS main CLI entrypoint
 // Installed as: /usr/bin/sx (.deb package: sayanox-sx)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: forwarded from the sub-tool; 2 = usage error.
+// Subcommands run /usr/bin/sayanox-<command> with stdin/stdout inherited.
 
-tool sx {
-    // TODO: implement in Sayanox language
-    // Subcommands: fetch, welcome, install, update, doctor, backup, driver
-    //
-    // Example usage (conceptual):
-    //   sx fetch
-    //   sx welcome
-    //   sx install <pkg>
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sx: Sayanox OS CLI — Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+
+hold argc = arg_count()
+when argc < 2 {
+  show "Sayanox OS CLI (sx)"
+  show "Usage: sx <command> [arguments]"
+  show "Commands: fetch welcome install update doctor backup driver"
+  show "Options:  --help  --version"
+  hold done_u = exit(2)
 }
+
+hold cmd = arg(1)
+when string_eq(cmd, "--help") or string_eq(cmd, "-h") {
+  show "Sayanox OS CLI (sx)"
+  show "Usage: sx <command> [arguments]"
+  show "Commands: fetch welcome install update doctor backup driver"
+  show "Run 'sx <command> --help' for command-specific help."
+  hold done_h = exit(0)
+}
+when string_eq(cmd, "--version") {
+  show "Sayanox OS 0.1.0-alpha (sx; tools written in Sayanox)"
+  hold done_v = exit(0)
+}
+
+hold known = 0
+when string_eq(cmd, "fetch") { hold known = 1 }
+when string_eq(cmd, "welcome") { hold known = 1 }
+when string_eq(cmd, "install") { hold known = 1 }
+when string_eq(cmd, "update") { hold known = 1 }
+when string_eq(cmd, "doctor") { hold known = 1 }
+when string_eq(cmd, "backup") { hold known = 1 }
+when string_eq(cmd, "driver") { hold known = 1 }
+when known == 0 {
+  show concat("sx: unknown command: ", cmd)
+  show "Commands: fetch welcome install update doctor backup driver"
+  hold done_b = exit(2)
+}
+
+hold full = concat("/usr/bin/sayanox-", cmd)
+hold i = 2
+while i < argc {
+  hold a = arg(i)
+  when tx_free_arg_ok(a) == 0 {
+    show concat("sx: invalid argument: ", a)
+    hold done_a = exit(2)
+  }
+  hold full = concat(full, concat(" ", a))
+  hold i = i + 1
+}
+
+hold st = run_command(full)
+hold code = st
+when code < 0 { hold code = 1 }
+hold fin = exit(code)

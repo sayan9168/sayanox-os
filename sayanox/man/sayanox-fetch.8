@@ -1,0 +1,57 @@
+.TH SAYANOX-FETCH 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-fetch \- print Sayanox OS system information
+.SH SYNOPSIS
+.B sayanox-fetch
+.RI [ options ]
+.SH DESCRIPTION
+.B sayanox-fetch
+prints a short summary of the running system: OS name and version
+(from
+.IR /etc/os-release ),
+kernel release, hostname, CPU model, uptime, total memory, the
+number of installed dpkg packages, user, shell, locale and desktop.
+All values are read from
+.I /proc
+and
+.I /etc
+files (procfs files are read through
+.B cat
+into a temporary file, because their stat size is 0).
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Information printed.
+.TP
+.B 2
+Usage error (unknown option).
+.SH FILES
+.TP
+.I /etc/os-release
+OS identity fields (PRETTY_NAME, VERSION_ID).
+.TP
+.I /proc/sys/kernel/osrelease
+Kernel release string.
+.TP
+.I /proc/uptime
+Uptime in seconds.
+.TP
+.I /proc/meminfo
+Total memory (MemTotal).
+.TP
+.I /proc/cpuinfo
+CPU model name.
+.TP
+.I /var/lib/dpkg/info
+Package count (entries ending in .list).
+.SH SEE ALSO
+.BR sx (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

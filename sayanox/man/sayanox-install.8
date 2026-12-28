@@ -1,0 +1,40 @@
+.TH SAYANOX-INSTALL 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-install \- install .deb packages
+.SH SYNOPSIS
+.B sayanox-install
+.IR package " ..."
+.br
+.B sayanox-install \-\-help
+.SH DESCRIPTION
+.B sayanox-install
+installs packages by running
+.B apt-get install \-y
+with the given package names. Only .deb packages exist in Sayanox OS;
+the upstream Debian repositories are used as-is and never forked.
+Package names are validated (letters, digits and
+.B . + \- = :
+only) before the command is built. Installing system packages
+needs root privileges; run the command with
+.BR sudo (8)
+when needed.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+The exit status of
+.B apt-get
+is propagated (1 when apt-get could not be started).
+.TP
+.B 2
+Usage error (no package given, or an invalid package name).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-update (8),
+.BR apt-get (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

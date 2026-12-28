@@ -1,0 +1,70 @@
+.TH SAYANOX-BACKUP 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-backup \- system backup and restore helper
+.SH SYNOPSIS
+.B sayanox-backup create
+.RI [ archive ]
+.br
+.B sayanox-backup restore
+.IR archive
+.SH DESCRIPTION
+.B sayanox-backup
+creates and restores system backups as .tar.gz archives (created
+and extracted with
+.BR tar (1)).
+.PP
+.B create
+packs
+.IR /etc ,
+.I /usr/lib/sayanox
+and
+.I /var/lib/dpkg
+into the archive. Without an
+.I archive
+argument the file is written to
+.I /var/backups/sayanox-backup-<timestamp>.tar.gz
+with a
+.B YYYYMMDD-HHMMSS
+timestamp. The
+.I /var/backups
+directory is created when missing.
+.PP
+.B restore
+extracts the archive back to
+.I /
+and therefore
+.B overwrites existing files.
+A reboot is recommended afterwards.
+.PP
+Creating a backup needs read access to the system paths and
+restoring needs root privileges; use
+.BR sudo (8)
+when needed. Archive paths may contain only letters, digits and
+.B . _ / \- +
+characters.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+The exit status of
+.B tar
+is propagated (1 when tar could not be started).
+.TP
+.B 1
+Restore: the archive file does not exist.
+.TP
+.B 2
+Usage error (missing or invalid archive path, unknown action).
+.SH FILES
+.TP
+.I /var/backups/
+Default destination directory for created backups.
+.SH SEE ALSO
+.BR sx (8),
+.BR tar (1)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

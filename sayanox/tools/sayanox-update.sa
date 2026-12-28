@@ -1,10 +1,35 @@
-// sayanox/tools/sayanox-update.sa — system update helper
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-update.sa -- system update helper
 // Installed as: /usr/bin/sayanox-update (.deb package: sayanox-update)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: apt-get status propagated (1 if it could not start); 2 = usage.
 
-tool sayanox-update {
-    // TODO: update package lists and upgrade installed .deb packages
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-update: Phase 2 stub, not yet implemented")
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-update [--help]"
+    show "Run apt-get update, then apt-get -y upgrade. Run with sudo."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-update: unknown option: ", arg(1))
+  hold done_u = exit(2)
 }
+
+show "Updating package lists..."
+hold st = run_command("apt-get update")
+hold code = st
+when code < 0 { hold code = 1 }
+when code != 0 {
+  show concat("sayanox-update: apt-get update failed with status ", numstr(code))
+  hold fin = exit(code)
+}
+
+show "Upgrading installed packages..."
+hold st2 = run_command("apt-get -y upgrade")
+hold code2 = st2
+when code2 < 0 { hold code2 = 1 }
+when code2 != 0 {
+  show concat("sayanox-update: apt-get upgrade failed with status ", numstr(code2))
+  hold fin2 = exit(code2)
+}
+
+show "System is up to date."

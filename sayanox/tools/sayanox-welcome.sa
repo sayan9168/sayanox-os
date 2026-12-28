@@ -1,11 +1,33 @@
-// sayanox/tools/sayanox-welcome.sa — first-boot welcome screen
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-welcome.sa -- first-boot welcome screen
 // Installed as: /usr/bin/sayanox-welcome (.deb package: sayanox-welcome)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// All text in English (en_US.UTF-8 is the boot default).
 
-tool sayanox-welcome {
-    // TODO: show welcome message, locale/keyboard choice, docs links
-    // All text in English at boot (en_US.UTF-8 default).
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-welcome: Phase 2 stub, not yet implemented")
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-welcome [--help]"
+    show "Print the Sayanox OS welcome screen."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-welcome: unknown option: ", arg(1))
+  hold done_u = exit(2)
 }
+
+show "Welcome to Sayanox OS"
+show "====================="
+show ""
+show "A Linux-based operating system where the Sayanox programming"
+show "language is a first-class citizen."
+show ""
+show "Base:     Debian 13 trixie (mmdebstrap), x86_64"
+show "Locale:   en_US.UTF-8 (all-English at boot)"
+show "Packages: .deb only -- run:  sx update"
+show ""
+show "Useful commands:"
+show "  sx fetch     system information"
+show "  sx doctor    system self-check"
+show "  sx install   install a package"
+show ""
+show "Documentation: https://github.com/sayan9168/sayanox-os"
+show "Sayanox is not Debian. Debian trademarks are not used."

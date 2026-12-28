@@ -1,11 +1,65 @@
-// sayanox/tools/sayanox-fetch.sa — system information fetcher
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-fetch.sa -- system information fetcher
 // Installed as: /usr/bin/sayanox-fetch (.deb package: sayanox-fetch)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
 
-tool sayanox-fetch {
-    // TODO: gather and display OS, kernel, uptime, shell, packages, etc.
-    // Output should match Sayanox OS branding (English, all caps header).
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-fetch: Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+use "sayanox/stdlib/sysinfo.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-fetch [--help]"
+    show "Print Sayanox OS system information (OS, kernel, uptime, memory)."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-fetch: unknown option: ", arg(1))
+  hold done_u = exit(2)
 }
+
+hold pretty = tx_strip_quotes(si_os_field("PRETTY_NAME"))
+when string_eq(pretty, "") { hold pretty = "Sayanox OS" }
+hold version = tx_strip_quotes(si_os_field("VERSION_ID"))
+hold kernel = si_kernel()
+when string_eq(kernel, "") { hold kernel = "unknown" }
+hold host = si_hostname()
+when string_eq(host, "") { hold host = "unknown" }
+hold cpu = si_cpu()
+
+hold secs = si_uptime_seconds()
+hold days = (secs - secs % 86400) / 86400
+hold rem1 = secs % 86400
+hold hours = (rem1 - rem1 % 3600) / 3600
+hold rem2 = rem1 % 3600
+hold mins = (rem2 - rem2 % 60) / 60
+hold up = numstr(days)
+hold up = concat(up, "d ")
+hold up = concat(up, numstr(hours))
+hold up = concat(up, "h ")
+hold up = concat(up, numstr(mins))
+hold up = concat(up, "m")
+
+hold memgb = si_mem_total_kb() / 1048576
+hold mem = concat(numstr(memgb), " GB")
+
+hold desk = si_desktop()
+when string_eq(desk, "") { hold desk = "none (tty)" }
+
+show "Sayanox OS"
+show "----------"
+show concat("OS:        ", pretty)
+hold showver = 1
+when string_eq(version, "") { hold showver = 0 }
+when showver == 1 { show concat("Version:   ", version) }
+show concat("Kernel:    ", kernel)
+show concat("Host:      ", host)
+hold showcpu = 1
+when string_eq(cpu, "") { hold showcpu = 0 }
+when showcpu == 1 { show concat("CPU:       ", cpu) }
+show concat("Uptime:    ", up)
+show concat("Memory:    ", mem)
+show concat("Packages:  ", concat(numstr(si_pkg_count()), " (dpkg)"))
+show concat("User:      ", si_user())
+show concat("Shell:     ", si_shell())
+show concat("Locale:    ", si_locale())
+show concat("Desktop:   ", desk)

@@ -1,10 +1,88 @@
-// sayanox/tools/sayanox-driver.sa — hardware driver management
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-driver.sa -- hardware driver management
 // Installed as: /usr/bin/sayanox-driver (.deb package: sayanox-driver)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: apt-get status propagated (1 if it could not start); 2 = usage.
 
-tool sayanox-driver {
-    // TODO: list, install, remove hardware drivers (GPU, Wi-Fi, etc.)
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-driver: Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-driver list | install <package>... | remove <package>..."
+    show "Manage hardware drivers (firmware-* and kernel module packages)."
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-driver list | install <package>... | remove <package>..."
+  hold done_u = exit(2)
+}
+
+hold action = arg(1)
+hold known = 0
+when string_eq(action, "list") { hold known = 1 }
+when string_eq(action, "install") { hold known = 1 }
+when string_eq(action, "remove") { hold known = 1 }
+when known == 0 {
+  show concat("sayanox-driver: unknown action: ", action)
+  show "Usage: sayanox-driver list | install <package>... | remove <package>..."
+  hold done_b = exit(2)
+}
+
+// list: loaded modules, firmware directory, PCI devices when lspci exists.
+when string_eq(action, "list") {
+  hold mods = pr_capture("cat /proc/modules", "/tmp/sayanox-driver-modules.txt")
+  show concat("Loaded kernel modules: ", numstr(tx_count_lines(mods)))
+  show ""
+  show "--- lsmod ---"
+  hold lsm = pr_spawn_read("/usr/bin/lsmod")
+  when string_eq(lsm, "") {
+    show "(lsmod not available)"
+  } otherwise {
+    show lsm
+  }
+  hold fw = read_dir("/lib/firmware")
+  show concat("Firmware entries in /lib/firmware: ", numstr(tx_count_lines(fw)))
+  when path_kind("/usr/bin/lspci") == 1 {
+    show ""
+    show "--- lspci -knn ---"
+    hold lp = pr_capture("lspci -knn", "/tmp/sayanox-driver-lspci.txt")
+    show lp
+  } otherwise {
+    show "lspci not installed (package: pciutils)."
+  }
+  show "Install drivers with: sayanox-driver install <package>"
+}
+
+// install / remove: apt-get with validated package names.
+hold is_apt = 0
+when string_eq(action, "install") { hold is_apt = 1 }
+when string_eq(action, "remove") { hold is_apt = 1 }
+when is_apt == 1 {
+  when argc < 3 {
+    show concat("Usage: sayanox-driver ", concat(action, " <package>..."))
+    hold done_r = exit(2)
+  }
+  hold verb = "install"
+  when string_eq(action, "remove") { hold verb = "remove" }
+  hold cmd = concat("apt-get ", concat(verb, " -y"))
+  hold i = 2
+  while i < argc {
+    hold pkg = arg(i)
+    when tx_pkgname_ok(pkg) == 0 {
+      show concat("sayanox-driver: invalid package name: ", pkg)
+      hold done_b2 = exit(2)
+    }
+    hold cmd = concat(cmd, concat(" ", pkg))
+    hold i = i + 1
+  }
+  hold st = run_command(cmd)
+  hold code = st
+  when code < 0 { hold code = 1 }
+  when code != 0 {
+    show concat("sayanox-driver: apt-get failed with status ", numstr(code))
+    hold fin = exit(code)
+  }
+  show "Done."
 }
