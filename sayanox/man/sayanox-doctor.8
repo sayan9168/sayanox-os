@@ -1,0 +1,76 @@
+.TH SAYANOX-DOCTOR 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-doctor \- system diagnostics and self-check
+.SH SYNOPSIS
+.B sayanox-doctor
+.RI [ options ]
+.SH DESCRIPTION
+.B sayanox-doctor
+checks the health of a Sayanox OS installation and prints one line
+per check:
+.TP
+.B [OK]
+The check passed.
+.TP
+.B [WARN]
+Something is unusual but not fatal (a changed locale, offline
+network, missing GRUB theme, or running without root privileges).
+.TP
+.B [FAIL]
+Something is missing that Sayanox OS needs.
+.PP
+Checks performed:
+.IP \- 2
+.I /etc/os-release
+carries
+.B ID_LIKE=debian
+(mandatory for .deb compatibility).
+.IP \- 2
+Sayanox stdlib present at
+.I /usr/lib/sayanox/stdlib
+(sayanox-stdlib package).
+.IP \- 2
+.B sx
+entrypoint present at
+.IR /usr/bin/sx
+(sayanox-sx package).
+.IP \- 2
+Default locale in
+.I /etc/default/locale
+(warning only).
+.IP \- 2
+Hostname set in
+.I /etc/hostname
+(warning only).
+.IP \- 2
+Sayanox GRUB theme under
+.I /boot/grub/themes/sayanox
+(warning only).
+.IP \- 2
+Network reachability of deb.debian.org (warning only).
+.IP \- 2
+Running with root privileges (warning only).
+.PP
+A summary line reports the counts of each result.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+No check failed (warnings are allowed).
+.TP
+.B 1
+At least one check failed.
+.TP
+.B 2
+Usage error (unknown option).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-fetch (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

@@ -78,3 +78,8 @@
 - `build/check.py` — repository validation (`make check`: empty files, PNG/XML/desktop/units, man page freshness)
 - `sayanox/man/sx.8` — sx(8) man page source (`make manpages` → `overlay/usr/share/man/man8/sx.8.gz`)
 - `overlay/usr/share/sddm/themes/sayanox/` — Phase 1 SDDM login theme
+- `build/30-packages.sh` — Phase 2 .deb packaging (gen2 compiles .sa -> C -> binaries; sources ship in /usr/lib/sayanox/tools/)
+- `build/40-repo.sh` + `packages/repo/aptly.conf` — Phase 2 APT repo tooling (deb.sayanox.org; publish needs maintainer key)
+- `sayanox/stdlib/` — shared .sa stdlib (text, proc, sysinfo) spliced with `use`
+- `editors/` — .sa editor grammars (VS Code TextMate vendored from sayan9168/sayanox + Vim)
+- `overlay/usr/share/color-schemes/` + `wallpapers/Sayanox/` + `icons/sayanox/` — Phase 2 Plasma identity files

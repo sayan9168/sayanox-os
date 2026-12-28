@@ -1,28 +1,31 @@
-# Man Pages
+# Man Pages (Phase 2)
 
-Section 8 (system administration) man pages for the `sayanox-*` tools.
-`make check` verifies the generated page below is valid and up to date.
+Section 8 (system administration) man pages for `sx` and all seven
+`sayanox-*` tools. Sources live in `sayanox/man/*.8`; the generated
+`.gz` files ship in `overlay/usr/share/man/man8/` and inside each
+tool's `.deb`. Regenerate with `make manpages` — `make check`
+fails when a generated page is missing or stale.
 
-Available:
-- sx(8) — Sayanox OS main CLI entrypoint — source `sayanox/man/sx.8`,
-  generated `overlay/usr/share/man/man8/sx.8.gz` (regenerate: `make manpages`)
-
-Planned with the Phase 2 tools:
-- sayanox-fetch(8) — system information fetcher
-- sayanox-welcome(8) — first-boot welcome screen
-- sayanox-install(8) — package/system install helper
-- sayanox-update(8) — system update helper
-- sayanox-doctor(8) — system diagnostics / self-check
-- sayanox-backup(8) — system backup/restore helper
-- sayanox-driver(8) — hardware driver management
+| Page               | Tool                    | Source                            |
+|--------------------|-------------------------|-----------------------------------|
+| sx(8)              | Sayanox OS CLI entrypoint | `sayanox/man/sx.8`              |
+| sayanox-fetch(8)   | System information      | `sayanox/man/sayanox-fetch.8`   |
+| sayanox-welcome(8) | Welcome screen          | `sayanox/man/sayanox-welcome.8` |
+| sayanox-install(8) | Package installer       | `sayanox/man/sayanox-install.8` |
+| sayanox-update(8)  | System updater          | `sayanox/man/sayanox-update.8`  |
+| sayanox-doctor(8)  | Diagnostics / self-check | `sayanox/man/sayanox-doctor.8`  |
+| sayanox-backup(8)  | Backup / restore        | `sayanox/man/sayanox-backup.8`  |
+| sayanox-driver(8)  | Driver management       | `sayanox/man/sayanox-driver.8`  |
 
 Each man page documents:
 - NAME — one-line description
 - SYNOPSIS — usage syntax
 - DESCRIPTION — detailed behavior
 - OPTIONS — command-line flags
+- EXIT STATUS — result codes
 - FILES — config/data files used
 - SEE ALSO — related tools
-- BUGS — known issues
+- VERSION — Sayanox OS version
 
-All man pages written in English (all-English boot default).
+All man pages are in English (all-English boot default), ASCII
+roff, generated deterministically (`gzip -n`).

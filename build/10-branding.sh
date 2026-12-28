@@ -17,6 +17,8 @@
 #   SAX_LIVE_PASSWORD    Live user password (default: same as SAX_LIVE_USER)
 #                        Live ISO only — the installer (Phase 3) sets real
 #                        credentials on the installed system.
+#   SAX_PACKAGES_DIR     Directory with built sayanox-* .deb packages
+#                        (default: build/packages; Phase 2, optional)
 #
 
 set -euo pipefail
@@ -184,7 +186,24 @@ EOF
     ln -sf /usr/lib/systemd/system/multi-user.target "$ROOTFS_DIR/etc/systemd/system/default.target"
   fi
 
-  step "8. sayanox-* services intentionally NOT enabled (binaries arrive with Phase 2 in .sa)"
+  step "8. Sayanox packages (Phase 2 .sa tools, if built with: make packages)"
+  local pkgdir="${SAX_PACKAGES_DIR:-$REPO_ROOT/build/packages}"
+  if ls "$pkgdir"/*.deb >/dev/null 2>&1; then
+    mkdir -p "$ROOTFS_DIR/tmp/sayanox-debs"
+    cp "$pkgdir"/*.deb "$ROOTFS_DIR/tmp/sayanox-debs/"
+    chroot "$ROOTFS_DIR" /bin/sh -c 'dpkg -i /tmp/sayanox-debs/*.deb'
+    rm -rf "$ROOTFS_DIR/tmp/sayanox-debs"
+    step "   installed Sayanox .deb packages; enabling sayanox-* services"
+    mkdir -p "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants"
+    local unit
+    for unit in sayanox-fetch sayanox-welcome sayanox-doctor sayanox-update; do
+      ln -sf "/usr/lib/systemd/system/$unit.service" \
+        "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/$unit.service"
+    done
+  else
+    step "   no .deb packages in $pkgdir -- skipped (build with: make packages)"
+    step "   sayanox-* services intentionally NOT enabled without the binaries"
+  fi
   step "Branding complete: $ROOTFS_DIR"
   echo "   Live user: $LIVE_USER / password: $LIVE_PASSWORD (autologin on by default with SAX_DESKTOP=plasma)"
   echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-0.0.1.iso)"

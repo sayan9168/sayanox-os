@@ -13,9 +13,9 @@ jobs:
       - uses: actions/checkout@v4
 
       # Shell syntax (bash -n) + repository checks (build/check.py):
-      # no empty files, valid PNG headers, XML well-formedness,
-      # desktop entries, systemd unit basics, up-to-date sx(8).gz,
-      # required files present.
+      # no empty files, valid PNG headers, XML well-formedness, JSON
+      # grammars, desktop entries, systemd units, man page freshness,
+      # no .sa stubs left, manifest/tool consistency, required files.
       - name: Validate scripts and repository files (make check)
         run: make check
 
@@ -43,3 +43,26 @@ jobs:
               raise SystemExit(1)
           print('OK: no Bengali in any text file')
           PY
+
+      # Phase 2: the sayanox-* tools are real Sayanox programs -- build
+      # the gen2 compiler from the language repo, compile every tool
+      # into .deb packages, and smoke-run two self-contained binaries.
+      - name: Check out the Sayanox language repository
+        uses: actions/checkout@v4
+        with:
+          repository: sayan9168/sayanox
+          path: sayanox-lang
+
+      - name: Build the gen2 compiler (./sx target gen2)
+        run: |
+          cd sayanox-lang
+          ./sx target gen2
+
+      - name: Build .deb packages and smoke-test binaries
+        run: |
+          SAX_LANG_DIR="$GITHUB_WORKSPACE/sayanox-lang" make packages
+          ls -la build/packages/
+          rm -rf /tmp/pkgtest && mkdir -p /tmp/pkgtest
+          dpkg-deb -x build/packages/sayanox-fetch_0.1.0-alpha_amd64.deb /tmp/pkgtest
+          /tmp/pkgtest/usr/bin/sayanox-fetch
+          /tmp/pkgtest/usr/bin/sayanox-welcome | head -n 3

@@ -29,7 +29,9 @@ Read the locked decisions in `docs/ROADMAP.md` ("Hard Constraints") and
 - `build/10-branding.sh`  — Phase 1 branding (kernel, live user, Plymouth, GRUB, SDDM)
 - `build/20-iso.sh`       — Phase 1 squashfs + GRUB ISO (+ .sha256)
 - `build/check.py`        — repository validation (`make check`, no root needed)
-- `make manpages`         — regenerate `sx(8)` (.gz) from `sayanox/man/sx.8`
+- `make manpages`         — regenerate man `.gz` files from `sayanox/man/*.8`
+- `build/30-packages.sh`  — Phase 2 .deb packaging (needs gen2: clone `sayan9168/sayanox`, run `./sx target gen2`, then `SAX_LANG_DIR=~/sayanox-lang make packages`)
+- `build/40-repo.sh`      — Phase 2 APT repository publish (aptly + gpg; needs the signing key, see `packages/keyring/README.md`)
 
 Run on a Debian 13 build host with root/sudo. Not intended to run in a
 sandboxed environment (no network inside chroot).

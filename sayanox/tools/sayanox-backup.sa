@@ -1,10 +1,92 @@
-// sayanox/tools/sayanox-backup.sa — system backup/restore helper
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-backup.sa -- system backup/restore helper
 // Installed as: /usr/bin/sayanox-backup (.deb package: sayanox-backup)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: tar status propagated (1 if it could not start); 2 = usage.
+// Backed up: /etc, /usr/lib/sayanox, /var/lib/dpkg. Restore extracts to /.
 
-tool sayanox-backup {
-    // TODO: back up /etc, /var/lib/dpkg, user data; restore from backup
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-backup: Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-backup create [archive] | restore <archive>"
+    show "create:  tar the system paths (default archive:"
+    show "         /var/backups/sayanox-backup-<timestamp>.tar.gz)"
+    show "restore: extract an archive back to / (overwrites files!)"
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-backup create [archive] | restore <archive>"
+  hold done_u = exit(2)
+}
+
+hold action = arg(1)
+hold known = 0
+when string_eq(action, "create") { hold known = 1 }
+when string_eq(action, "restore") { hold known = 1 }
+when known == 0 {
+  show concat("sayanox-backup: unknown action: ", action)
+  show "Usage: sayanox-backup create [archive] | restore <archive>"
+  hold done_b = exit(2)
+}
+
+// Resolve the archive path (timestamped default for create).
+hold archive = ""
+when string_eq(action, "create") {
+  when argc > 2 {
+    hold archive = arg(2)
+  } otherwise {
+    hold stamp = pr_capture("date +%Y%m%d-%H%M%S", "/tmp/sayanox-backup-date.txt")
+    hold stamp2 = tx_trim(stamp)
+    hold archive = concat(concat("/var/backups/sayanox-backup-", stamp2), ".tar.gz")
+  }
+}
+when string_eq(action, "restore") {
+  when argc > 2 {
+    hold archive = arg(2)
+  } otherwise {
+    show "Usage: sayanox-backup restore <archive>"
+    hold done_r = exit(2)
+  }
+}
+when tx_path_ok(archive) == 0 {
+  show concat("sayanox-backup: invalid archive path: ", archive)
+  hold done_p = exit(2)
+}
+
+when string_eq(action, "create") {
+  show concat("Creating backup: ", archive)
+  hold mkst = run_command("mkdir -p /var/backups")
+  hold cmd = concat(concat("tar -czf ", archive), " /etc /usr/lib/sayanox /var/lib/dpkg")
+  hold st = run_command(cmd)
+  hold code = st
+  when code < 0 { hold code = 1 }
+  when code != 0 {
+    show concat("sayanox-backup: tar failed with status ", numstr(code))
+    show "Hint: a system backup needs read access -- try sudo."
+    hold fin = exit(code)
+  }
+  show "Backup created."
+}
+
+when string_eq(action, "restore") {
+  when path_kind(archive) == 1 {
+    show "WARNING: restoring will overwrite files under /."
+    show concat("Restoring from: ", archive)
+    hold cmd2 = concat(concat("tar -xzf ", archive), " -C /")
+    hold st2 = run_command(cmd2)
+    hold code2 = st2
+    when code2 < 0 { hold code2 = 1 }
+    when code2 != 0 {
+      show concat("sayanox-backup: tar failed with status ", numstr(code2))
+      show "Hint: restoring a system backup needs root -- try sudo."
+      hold fin2 = exit(code2)
+    }
+    show "Restore complete. Reboot recommended."
+  } otherwise {
+    show concat("sayanox-backup: archive not found: ", archive)
+    hold fin3 = exit(1)
+  }
 }

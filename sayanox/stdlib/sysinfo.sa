@@ -1,0 +1,72 @@
+// sayanox/stdlib/sysinfo.sa -- system facts for sayanox-fetch and doctor.
+// Splice order (flat namespace; tx_/pr_ helpers must come first):
+//   use "sayanox/stdlib/text.sa"
+//   use "sayanox/stdlib/proc.sa"
+//   use "sayanox/stdlib/sysinfo.sa"
+//
+// NOTE on /proc: procfs files report a stat size of 0, and the gen2
+// read_file answers "" for them (verified on Debian). Proc facts are
+// therefore read through `cat` into a regular temp file (pr_capture),
+// whose size is real. Plain /etc files read fine with read_file.
+
+make si_read_proc(path: str) -> str {
+  give pr_capture(concat("cat ", path), "/tmp/sayanox-sysinfo.txt")
+}
+
+make si_os_field(key: str) -> str {
+  give tx_field(read_file("/etc/os-release"), key)
+}
+
+make si_kernel() -> str {
+  give tx_trim(si_read_proc("/proc/sys/kernel/osrelease"))
+}
+
+make si_hostname() -> str {
+  give tx_trim(read_file("/etc/hostname"))
+}
+
+make si_uptime_seconds() -> num {
+  give tx_atoint(si_read_proc("/proc/uptime"))
+}
+
+make si_mem_total_kb() -> num {
+  hold c = si_read_proc("/proc/meminfo")
+  hold pos = tx_index_of(c, 58)
+  hold v = 0
+  when pos >= 0 { hold v = tx_atoint_from(c, pos + 1) }
+  give v
+}
+
+make si_cpu() -> str {
+  hold c = si_read_proc("/proc/cpuinfo")
+  hold line = tx_line_with(c, "model name")
+  give tx_after_colon(line)
+}
+
+make si_shell() -> str {
+  hold v = getenv("SHELL")
+  when string_eq(v, "") { hold v = "unknown" }
+  give v
+}
+
+make si_user() -> str {
+  hold v = getenv("USER")
+  when string_eq(v, "") { hold v = getenv("LOGNAME") }
+  when string_eq(v, "") { hold v = "unknown" }
+  give v
+}
+
+make si_locale() -> str {
+  hold v = getenv("LANG")
+  when string_eq(v, "") { hold v = "unknown" }
+  give v
+}
+
+make si_desktop() -> str {
+  give getenv("XDG_CURRENT_DESKTOP")
+}
+
+make si_pkg_count() -> num {
+  hold c = read_dir("/var/lib/dpkg/info")
+  give tx_count_sub(c, ".list")
+}

@@ -1,11 +1,42 @@
-// sayanox/tools/sayanox-install.sa — package/system install helper
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-install.sa -- package/system install helper
 // Installed as: /usr/bin/sayanox-install (.deb package: sayanox-install)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: apt-get status propagated (1 if it could not start); 2 = usage.
+// Only .deb packages -- no new package format, Debian repos never forked.
 
-tool sayanox-install {
-    // TODO: wrap apt/dpkg for installing Sayanox .deb packages
-    // Only .deb format — no new package format.
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-install: Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-install <package>..."
+    show "Install .deb packages with apt-get. Run with sudo for system changes."
+    hold done_h = exit(0)
+  }
 }
+when argc < 2 {
+  show "Usage: sayanox-install <package>..."
+  hold done_u = exit(2)
+}
+
+hold cmd = "apt-get install -y"
+hold i = 1
+while i < argc {
+  hold pkg = arg(i)
+  when tx_pkgname_ok(pkg) == 0 {
+    show concat("sayanox-install: invalid package name: ", pkg)
+    hold done_b = exit(2)
+  }
+  hold cmd = concat(cmd, concat(" ", pkg))
+  hold i = i + 1
+}
+
+show "Installing packages with apt-get..."
+hold st = run_command(cmd)
+hold code = st
+when code < 0 { hold code = 1 }
+when code != 0 {
+  show concat("sayanox-install: apt-get failed with status ", numstr(code))
+  hold fin = exit(code)
+}
+show "Done."

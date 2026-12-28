@@ -1,0 +1,13 @@
+# Sayanox OS repository (Phase 2: own APT repo, deb.sayanox.org)
+# DISABLED until the repository is published and the
+# sayanox-archive-keyring package is installed -- then set Enabled: yes.
+# Upstream Debian repositories stay untouched and are never forked;
+# this entry only adds sayanox-* packages on top.
+X-Repolib-Name: Sayanox OS
+Enabled: no
+Types: deb
+URIs: https://deb.sayanox.org/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/sayanox-archive-keyring.gpg

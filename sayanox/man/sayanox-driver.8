@@ -1,0 +1,64 @@
+.TH SAYANOX-DRIVER 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-driver \- hardware driver management
+.SH SYNOPSIS
+.B sayanox-driver list
+.br
+.B sayanox-driver install
+.IR package " ..."
+.br
+.B sayanox-driver remove
+.IR package " ..."
+.SH DESCRIPTION
+.B sayanox-driver
+manages hardware drivers on Sayanox OS.
+.PP
+.B list
+prints the number of loaded kernel modules (from
+.IR /proc/modules ),
+the
+.BR lsmod (8)
+output, the number of firmware entries in
+.IR /lib/firmware ,
+and, when available, the
+.B lspci \-knn
+device listing (package
+.IR pciutils ).
+.PP
+.B install
+and
+.B remove
+run
+.B apt-get install \-y
+resp.
+.B apt-get remove \-y
+with the given package names (validated like in
+.BR sayanox-install (8)).
+Typical driver packages are the Debian
+.B firmware-*
+packages and kernel module packages for the running kernel.
+System changes need root privileges; use
+.BR sudo (8)
+when needed.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+The exit status of
+.B apt-get
+is propagated (1 when apt-get could not be started).
+.TP
+.B 2
+Usage error (no action, no package, or an invalid package name).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-install (8),
+.BR lsmod (8),
+.BR lspci (8),
+.BR apt-get (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 2). Written in Sayanox (.sa).

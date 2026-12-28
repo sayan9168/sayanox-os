@@ -1,0 +1,27 @@
+// sayanox/stdlib/proc.sa -- process helpers for the sayanox-* tools.
+// Splice before use:  use "sayanox/stdlib/proc.sa"
+// Built on the gen2-lane builtins run_command / spawn / child_recv.
+// Remember: a bare call is not a statement in Sayanox -- every call below
+// is bound with hold, and the tools do the same.
+
+make pr_run(cmd: str) -> num {
+  hold st = run_command(cmd)
+  give st
+}
+
+make pr_capture(cmd: str, tmp: str) -> str {
+  hold st = run_command(concat(cmd, concat(" > ", tmp)))
+  hold data = read_file(tmp)
+  hold rm = remove_path(tmp)
+  give data
+}
+
+make pr_spawn_read(path: str) -> str {
+  hold h = spawn(path)
+  hold buf = ""
+  when h != 0 {
+    hold buf = child_recv(h, 65536)
+    hold st = child_close(h)
+  }
+  give buf
+}

@@ -1,0 +1,275 @@
+// sayanox/stdlib/text.sa -- shared text helpers for the sayanox-* tools.
+// Splice before use:  use "sayanox/stdlib/text.sa"
+// Contract (language repo docs/MODULES.md): textual splice, one flat name
+// space, explicit tx_ prefix. Fully typed signatures for the gen2 lane.
+// NOTE: string indexing s[i] yields a byte number; chr(n) makes text of it.
+
+make tx_is_digit(b: num) -> num {
+  hold ok = 0
+  when b >= 48 and b <= 57 { hold ok = 1 }
+  give ok
+}
+
+make tx_slice(s: str, start: num, count: num) -> str {
+  hold n = len(s)
+  hold a = start
+  when a < 0 { hold a = 0 }
+  when a > n { hold a = n }
+  hold c = count
+  when c < 0 { hold c = 0 }
+  when a + c > n { hold c = n - a }
+  hold out = ""
+  hold i = 0
+  while i < c {
+    hold out = concat(out, chr(s[a + i]))
+    hold i = i + 1
+  }
+  give out
+}
+
+make tx_trim(s: str) -> str {
+  hold n = len(s)
+  hold a = 0
+  hold go = 1
+  while go == 1 and a < n {
+    hold b = s[a]
+    when b == 32 or b == 9 or b == 10 or b == 13 {
+      hold a = a + 1
+    } otherwise {
+      hold go = 0
+    }
+  }
+  hold e = n
+  hold go2 = 1
+  while go2 == 1 and e > a {
+    hold b2 = s[e - 1]
+    when b2 == 32 or b2 == 9 or b2 == 10 or b2 == 13 {
+      hold e = e - 1
+    } otherwise {
+      hold go2 = 0
+    }
+  }
+  give tx_slice(s, a, e - a)
+}
+
+make tx_starts_with(s: str, pfx: str) -> num {
+  hold ok = 0
+  when len(pfx) <= len(s) {
+    when string_eq(tx_slice(s, 0, len(pfx)), pfx) { hold ok = 1 }
+  }
+  give ok
+}
+
+make tx_ends_with(s: str, sfx: str) -> num {
+  hold ok = 0
+  when len(sfx) <= len(s) {
+    when string_eq(tx_slice(s, len(s) - len(sfx), len(sfx)), sfx) { hold ok = 1 }
+  }
+  give ok
+}
+
+make tx_contains(h: str, nd: str) -> num {
+  hold hn = len(h)
+  hold nn = len(nd)
+  hold found = 0
+  when nn == 0 { hold found = 1 }
+  when nn > 0 and hn >= nn {
+    hold i = 0
+    while i + nn <= hn and found == 0 {
+      hold j = 0
+      hold same = 1
+      while j < nn {
+        when h[i + j] != nd[j] { hold same = 0 }
+        hold j = j + 1
+      }
+      when same == 1 { hold found = 1 }
+      hold i = i + 1
+    }
+  }
+  give found
+}
+
+make tx_count_sub(h: str, nd: str) -> num {
+  hold hn = len(h)
+  hold nn = len(nd)
+  hold count = 0
+  when nn > 0 and hn >= nn {
+    hold i = 0
+    while i + nn <= hn {
+      hold j = 0
+      hold same = 1
+      while j < nn {
+        when h[i + j] != nd[j] { hold same = 0 }
+        hold j = j + 1
+      }
+      when same == 1 {
+        hold count = count + 1
+        hold i = i + nn
+      } otherwise {
+        hold i = i + 1
+      }
+    }
+  }
+  give count
+}
+
+make tx_index_of(s: str, byte: num) -> num {
+  hold n = len(s)
+  hold pos = 0 - 1
+  hold i = 0
+  hold go = 1
+  while go == 1 and i < n {
+    when s[i] == byte {
+      hold pos = i
+      hold go = 0
+    } otherwise {
+      hold i = i + 1
+    }
+  }
+  give pos
+}
+
+make tx_line_with(content: str, pfx: str) -> str {
+  hold n = len(content)
+  hold out = ""
+  hold i = 0
+  hold go = 1
+  while go == 1 and i < n {
+    hold j = i
+    while j < n and content[j] != 10 { hold j = j + 1 }
+    hold line = tx_slice(content, i, j - i)
+    when tx_starts_with(line, pfx) == 1 {
+      hold out = line
+      hold go = 0
+    } otherwise {
+      hold i = j + 1
+    }
+  }
+  give out
+}
+
+make tx_field(content: str, key: str) -> str {
+  hold line = tx_line_with(content, concat(key, "="))
+  hold out = ""
+  when string_eq(line, "") {
+    hold out = ""
+  } otherwise {
+    hold out = tx_slice(line, len(key) + 1, len(line) - len(key) - 1)
+  }
+  give out
+}
+
+make tx_after_colon(s: str) -> str {
+  hold pos = tx_index_of(s, 58)
+  hold out = s
+  when pos >= 0 {
+    hold out = tx_trim(tx_slice(s, pos + 1, len(s) - pos - 1))
+  }
+  give out
+}
+
+make tx_strip_quotes(s: str) -> str {
+  hold n = len(s)
+  hold out = s
+  when n >= 2 {
+    when s[0] == 34 and s[n - 1] == 34 { hold out = tx_slice(s, 1, n - 2) }
+  }
+  give out
+}
+
+make tx_count_lines(s: str) -> num {
+  hold n = len(s)
+  hold count = 0
+  hold i = 0
+  while i < n {
+    when s[i] == 10 { hold count = count + 1 }
+    hold i = i + 1
+  }
+  when n > 0 {
+    when s[n - 1] != 10 { hold count = count + 1 }
+  }
+  give count
+}
+
+make tx_atoint(s: str) -> num {
+  hold n = len(s)
+  hold i = 0
+  hold go = 1
+  while go == 1 and i < n {
+    hold b = s[i]
+    when b == 32 or b == 9 {
+      hold i = i + 1
+    } otherwise {
+      hold go = 0
+    }
+  }
+  hold v = 0
+  hold go2 = 1
+  while go2 == 1 and i < n {
+    hold b2 = s[i]
+    when tx_is_digit(b2) == 1 {
+      hold v = v * 10 + (b2 - 48)
+      hold i = i + 1
+    } otherwise {
+      hold go2 = 0
+    }
+  }
+  give v
+}
+
+make tx_atoint_from(s: str, start: num) -> num {
+  give tx_atoint(tx_slice(s, start, len(s) - start))
+}
+
+// Character classes for validating command-line words that end up inside a
+// run_command("/bin/sh -c ...") string. Anything outside the class is
+// refused, so shell metacharacters (space, quotes, ;, $, ...) never pass.
+// mode 1 = package name, mode 2 = path, mode 3 = free argument (sx passes
+// arguments through to the sub-tools, which re-validate strictly).
+make tx_char_ok(b: num, mode: num) -> num {
+  hold ok = 0
+  when tx_is_digit(b) == 1 { hold ok = 1 }
+  when b >= 65 and b <= 90 { hold ok = 1 }
+  when b >= 97 and b <= 122 { hold ok = 1 }
+  when b == 46 { hold ok = 1 }
+  when b == 45 { hold ok = 1 }
+  when b == 43 { hold ok = 1 }
+  when mode == 1 {
+    when b == 61 { hold ok = 1 }
+    when b == 58 { hold ok = 1 }
+  }
+  when mode >= 2 {
+    when b == 47 { hold ok = 1 }
+    when b == 95 { hold ok = 1 }
+  }
+  when mode == 3 {
+    when b == 61 { hold ok = 1 }
+    when b == 58 { hold ok = 1 }
+  }
+  give ok
+}
+
+make tx_arg_ok(s: str, mode: num) -> num {
+  hold n = len(s)
+  hold ok = 1
+  when n == 0 { hold ok = 0 }
+  when n > 128 { hold ok = 0 }
+  hold i = 0
+  while i < n {
+    when tx_char_ok(s[i], mode) == 0 { hold ok = 0 }
+    hold i = i + 1
+  }
+  give ok
+}
+
+make tx_pkgname_ok(s: str) -> num {
+  give tx_arg_ok(s, 1)
+}
+
+make tx_path_ok(s: str) -> num {
+  give tx_arg_ok(s, 2)
+}
+
+make tx_free_arg_ok(s: str) -> num {
+  give tx_arg_ok(s, 3)
+}

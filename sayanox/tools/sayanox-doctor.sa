@@ -1,11 +1,116 @@
-// sayanox/tools/sayanox-doctor.sa — system diagnostics / self-check
-// Phase 2 stub — replace with real Sayanox language implementation
+// sayanox/tools/sayanox-doctor.sa -- system diagnostics / self-check
 // Installed as: /usr/bin/sayanox-doctor (.deb package: sayanox-doctor)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Exit status: 0 = no failures, 1 = at least one check failed, 2 = usage.
 
-tool sayanox-doctor {
-    // TODO: check rootfs, locales, bootloader, network, sayanox stdlib
-    // Report problems and suggest fixes.
-    //
-    // For now this is a placeholder. See sayanox/README.md.
-    print("sayanox-doctor: Phase 2 stub, not yet implemented")
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-doctor [--help]"
+    show "Check OS identity, Sayanox installation, locale, network, privileges."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-doctor: unknown option: ", arg(1))
+  hold done_u = exit(2)
+}
+
+hold passed = 0
+hold warned = 0
+hold failed = 0
+
+show "Sayanox OS doctor"
+show "-----------------"
+
+// 1. OS identity: ID_LIKE=debian is mandatory for .deb compatibility.
+hold osrel = read_file("/etc/os-release")
+when tx_contains(osrel, "ID_LIKE=debian") == 1 {
+  show "[OK]   /etc/os-release carries ID_LIKE=debian"
+  hold passed = passed + 1
+} otherwise {
+  show "[FAIL] /etc/os-release is missing or lacks ID_LIKE=debian"
+  hold failed = failed + 1
+}
+
+// 2. Sayanox stdlib (Phase 2 identity layer).
+when path_kind("/usr/lib/sayanox/stdlib") == 2 {
+  show "[OK]   Sayanox stdlib present (/usr/lib/sayanox/stdlib)"
+  hold passed = passed + 1
+} otherwise {
+  show "[FAIL] Sayanox stdlib missing -- install the sayanox-stdlib package"
+  hold failed = failed + 1
+}
+
+// 3. sx entrypoint.
+when path_kind("/usr/bin/sx") == 1 {
+  show "[OK]   sx entrypoint present (/usr/bin/sx)"
+  hold passed = passed + 1
+} otherwise {
+  show "[FAIL] /usr/bin/sx missing -- install the sayanox-sx package"
+  hold failed = failed + 1
+}
+
+// 4. Default locale (warning only: a changed locale is legitimate).
+hold defloc = read_file("/etc/default/locale")
+when tx_contains(defloc, "LANG=en_US.UTF-8") == 1 {
+  show "[OK]   default locale is en_US.UTF-8"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] /etc/default/locale does not set LANG=en_US.UTF-8"
+  hold warned = warned + 1
+}
+
+// 5. Hostname (warning only).
+hold hostn = read_file("/etc/hostname")
+when len(tx_trim(hostn)) > 0 {
+  show "[OK]   hostname is set"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] /etc/hostname is empty"
+  hold warned = warned + 1
+}
+
+// 6. GRUB theme (warning only: live media may differ from installed systems).
+when path_kind("/boot/grub/themes/sayanox") == 2 {
+  show "[OK]   Sayanox GRUB theme present"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] Sayanox GRUB theme not found under /boot/grub/themes"
+  hold warned = warned + 1
+}
+
+// 7. Network: Debian archive reachable (warning only, offline is fine).
+hold netbody = http_get("http://deb.debian.org/")
+when len(netbody) > 0 {
+  show "[OK]   network: deb.debian.org reachable"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] network: deb.debian.org not reachable (offline?)"
+  hold warned = warned + 1
+}
+
+// 8. Privileges (warning only: some sx commands need root).
+hold idtext = pr_spawn_read("/usr/bin/id")
+when tx_starts_with(idtext, "uid=0") == 1 {
+  show "[OK]   running with root privileges"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] not running as root -- some sx commands need sudo"
+  hold warned = warned + 1
+}
+
+show "-----------------"
+hold sum = concat("passed: ", numstr(passed))
+hold sum = concat(sum, "  warned: ")
+hold sum = concat(sum, numstr(warned))
+hold sum = concat(sum, "  failed: ")
+hold sum = concat(sum, numstr(failed))
+show sum
+when failed > 0 {
+  show "Result: FAIL -- fix the [FAIL] items above."
+  hold fin = exit(1)
+} otherwise {
+  show "Result: OK"
 }
