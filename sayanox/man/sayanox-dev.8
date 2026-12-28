@@ -1,0 +1,56 @@
+.TH SAYANOX-DEV 8 "December 2026" "Sayanox OS 0.1" "System Administration"
+.SH NAME
+sayanox-dev \- developer toolchain toggle
+.SH SYNOPSIS
+.B sayanox-dev on|off|status
+.SH DESCRIPTION
+.B sayanox-dev
+toggles the base developer toolchain: the Debian
+.B build-essential
+meta-package (C/C++ compiler, make, libc headers) and
+.BR git (1).
+These are the host tools needed to build the Sayanox compiler
+(gen2 lane) and to work on Sayanox OS itself.
+.TP
+.B on
+Install the toolchain with
+.BR apt-get (8).
+.TP
+.B off
+Remove the toolchain packages with apt-get (no purge and no
+autoremove; use
+.B apt autoremove
+to clean up leftover dependencies).
+.TP
+.B status
+Report, via
+.BR dpkg-query (1),
+whether each package is installed.
+.PP
+System changes need root privileges; run
+.B on
+and
+.B off
+with
+.BR sudo (8)
+when needed.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+The exit status of
+.B apt-get
+is propagated (1 when apt-get could not be started).
+.TP
+.B 2
+Usage error (missing or unknown action).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-install (8),
+.BR apt-get (8)
+.SH VERSION
+Sayanox OS 0.1.0-alpha (Phase 3). Written in Sayanox (.sa).

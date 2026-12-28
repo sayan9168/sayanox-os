@@ -13,6 +13,7 @@ sayanox-update 0.1.0-alpha utils optional "System update helper"
 sayanox-doctor 0.1.0-alpha utils optional "System diagnostics / self-check"
 sayanox-backup 0.1.0-alpha utils optional "System backup/restore helper"
 sayanox-driver 0.1.0-alpha utils optional "Hardware driver management"
+sayanox-dev 0.1.0-alpha utils optional "Developer toolchain toggle (Phase 3)"
 
 # Stdlib (shared by all sayanox-* tools)
 sayanox-stdlib 0.1.0-alpha libs optional "Sayanox standard library (/usr/lib/sayanox/stdlib)"

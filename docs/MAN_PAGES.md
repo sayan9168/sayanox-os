@@ -1,6 +1,6 @@
-# Man Pages (Phase 2)
+# Man Pages (Phase 2–3)
 
-Section 8 (system administration) man pages for `sx` and all seven
+Section 8 (system administration) man pages for `sx` and all eight
 `sayanox-*` tools. Sources live in `sayanox/man/*.8`; the generated
 `.gz` files ship in `overlay/usr/share/man/man8/` and inside each
 tool's `.deb`. Regenerate with `make manpages` — `make check`
