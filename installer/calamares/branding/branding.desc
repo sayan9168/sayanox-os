@@ -4,7 +4,7 @@
 # slideshow is show.qml in this directory.
 componentName: sayanox
 
-componentVersion: 0.2.0
+componentVersion: 1.0.0
 
 supportedLanguages: en
 
@@ -13,7 +13,7 @@ welcomeStyle: branding
 welcomeImage: welcome.png
 
 productName: Sayanox OS
-productVersion: 0.2.0
+productVersion: 1.0.0
 productAuthor: Sayan Mahata
 productUrl: https://github.com/sayan9168/sayanox-os
 productLogo: logo.svg

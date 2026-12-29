@@ -30,6 +30,10 @@ jobs:
               if '.git' in root: continue
               for fn in files:
                   p = os.path.join(root, fn)
+                  # Phase 4: the offline dictionary data file legitimately
+                  # contains Bengali script -- it is language content for
+                  # the optional dictionary feature, not boot/UI text.
+                  if p.startswith('./overlay/usr/share/sayanox/dict/'): continue
                   if os.path.splitext(fn)[1].lower() in skip_suffixes: continue
                   try:
                       with open(p, 'r', encoding='utf-8', errors='ignore') as fh:
@@ -63,6 +67,8 @@ jobs:
           SAX_LANG_DIR="$GITHUB_WORKSPACE/sayanox-lang" make packages
           ls -la build/packages/
           rm -rf /tmp/pkgtest && mkdir -p /tmp/pkgtest
-          dpkg-deb -x build/packages/sayanox-fetch_0.1.0-alpha_amd64.deb /tmp/pkgtest
+          dpkg-deb -x build/packages/sayanox-fetch_1.0.0_amd64.deb /tmp/pkgtest
           /tmp/pkgtest/usr/bin/sayanox-fetch
           /tmp/pkgtest/usr/bin/sayanox-welcome | head -n 3
+          dpkg-deb -x build/packages/sayanox-tui_1.0.0_amd64.deb /tmp/pkgtest
+          printf 'q\n' | /tmp/pkgtest/usr/bin/sayanox-tui

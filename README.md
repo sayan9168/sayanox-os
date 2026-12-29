@@ -40,11 +40,13 @@
 - [x] Repository created
 - [x] Phase 0: mmdebstrap minbase Trixie rootfs + QEMU boot (build/00-debootstrap.sh) — merged on `arena/f8d691f5-sayanox-os`
 - [x] Phase 1 code-complete: kernel + live-boot, live user/autologin, SDDM theme, GRUB/Plymouth branding, squashfs ISO + sha256 (`overlay/`, `build/10-branding.sh`, `build/20-iso.sh`)
-- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-0.2.0.iso` + QEMU boot test
+- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-1.0.0.iso` + QEMU boot test
 - [x] Phase 2 code-complete: all 7 `sayanox-*` tools + `sx` implemented in Sayanox (`.sa`), shared stdlib, 8 man pages, editor grammars, `.deb` packaging + APT repo scaffold (`sayanox/`, `build/30-packages.sh`, `build/40-repo.sh`, `editors/`); merged via PR #4, CI gen2 build green
 - [ ] Phase 2 host steps: publish `deb.sayanox.org` (needs domain + signing key) + ISO rebuild including the debs
 - [x] Phase 3 code-complete: Calamares installer + branding (`installer/calamares/`), LUKS via partition module, Secure Boot ISO chain (`SAX_SECURE_BOOT=1`), `sx dev` toggle, website (`website/`, GitHub Pages), DistroWatch text (`docs/DISTROWATCH.md`)
 - [ ] Phase 3 host steps: full install test on Debian 13/QEMU, Secure Boot verification on hardware, website screenshots → `sayanox-0.2.0` milestone
+- [x] Phase 4 code-complete: `sxpkg` package frontend, `sx tui` text console, `sx dict` offline Bengali dictionary, `sx about` first GUI app (Qt6 QML), `linux-image-sayanox` metapackage, Bengali IME/TTS opt-in (`SAX_BENGALI=1`), low-spec profile (`SAX_PROFILE=low`)
+- [ ] Phase 4 host steps: 1.0 hardware verification (install, Secure Boot, GUI on Plasma) → `sayanox-1.0.0` milestone
 
 ## Roadmap (plan of record, 6 phases)
 
@@ -65,9 +67,9 @@ On a Debian 13 host with root/sudo:
 
 ```bash
 sudo apt install mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86
-make phase1      # bootstrap + branding + iso (sayanox-0.0.1.iso + .sha256)
+make phase1      # bootstrap + branding + iso (sayanox-1.0.0.iso + .sha256)
 # or step by step:  make bootstrap && make branding && make iso
-qemu-system-x86_64 -cdrom sayanox-0.0.1.iso -m 2048
+qemu-system-x86_64 -cdrom sayanox-1.0.0.iso -m 2048
 make check       # validate scripts + repo files (no root needed)
 make manpages    # regenerate sx(8) .gz from sayanox/man/sx.8
 ```
@@ -113,7 +115,11 @@ sayanox-os/
 │       ├── sayanox-doctor.sa
 │       ├── sayanox-backup.sa
 │       ├── sayanox-driver.sa
-│       └── sayanox-dev.sa        # Phase 3 — developer toolchain toggle
+│       ├── sayanox-dev.sa        # Phase 3 — developer toolchain toggle
+│       ├── sxpkg.sa              # Phase 4 — package manager frontend
+│       ├── sayanox-tui.sa        # Phase 4 — text console
+│       ├── sayanox-dict.sa       # Phase 4 — offline dictionary
+│       └── sayanox-about.sa      # Phase 4 — GUI About window
 ├── installer/              # Phase 3 — Calamares installer + branding
 │   ├── README.md
 │   ├── sayanox-installer.desktop   # live-session autostart (live media only)

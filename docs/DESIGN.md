@@ -89,14 +89,24 @@ Only `.deb` packages; never forks Debian repos.
 - **Developer toggle**: `sx dev on|off|status` (`sayanox-dev`) installs/removes `build-essential` + `git` via apt-get — the host tools needed to build the Sayanox compiler itself.
 - **Website**: static site in `website/` deployed to GitHub Pages by `.github/workflows/pages.yml` (enable Pages in repo settings; custom domain `sayanox.org` is a DNS step). DistroWatch submission text prepared in `docs/DISTROWATCH.md` (submission needs host screenshots + the built ISO).
 
-## 11. Versioning
+## 11. Differentiation (Phase 4)
+
+- **sxpkg**: package manager frontend (`sayanox-sxpkg`, `/usr/bin/sxpkg`, also `sx pkg`) over apt-cache/apt-get/dpkg-query. Still .deb only; validates package names before they reach the shell.
+- **Kernel metapackage**: `linux-image-sayanox` depends on Debian's `linux-image-amd64` + `linux-headers-amd64`. The kernel binary stays Debian's (no-fork constraint); a Sayanox-built kernel flavor is Phase 5.
+- **TUI**: `sayanox-tui` (`sx tui`) — interactive line console over the sysinfo stdlib and the other tools; EOF-safe for pipes.
+- **First GUI app**: `sayanox-about` (`sx about`) generates a Qt 6 QML window from sysinfo data and runs it via qmlscene6/qmlscene. No FFI bindings yet — GUI = spawn-based QML embedding; native bindings are future work.
+- **Bengali-first features** (still optional; default locale stays en_US.UTF-8): offline dictionary `sx dict` with data at `/usr/share/sayanox/dict/bn-en.txt` (CI Bengali scan exempts that one data directory — content, not boot/UI text); IME/TTS via `SAX_BENGALI=1` in branding (fcitx5-bengali + espeak-ng + bn_IN.UTF-8 locale); `sx doctor` gains two warning-only Bengali checks. Offline Wikipedia deferred (needs a content pipeline).
+- **Low-spec profile**: `SAX_PROFILE=low` makes branding default to text mode (no desktop, no installer) unless SAX_DESKTOP/SAX_INSTALLER are set explicitly.
+- **Versioning**: OS and packages move to 1.0.0 at this milestone (the alpha package versioning ends).
+
+## 12. Versioning
 
 - `sayanox-0.0.1` — Phase 0/1 development bootable (rootfs + ISO)
 - `sayanox-0.1-alpha` — Phase 2 milestone (Sayanox toolchain in `.sa`, own APT repo)
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 12. Constraints (hard, from roadmap)
+## 13. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.

@@ -2,8 +2,8 @@
 
 Text prepared for a new-distribution submission to DistroWatch.
 Submission is a **host step**: it needs (1) the built
-`sayanox-0.2.0.iso`, (2) screenshots of the live/installer/desktop,
-and (3) should be filed only once the 0.2.0 milestone ISO exists.
+`sayanox-1.0.0.iso`, (2) screenshots of the live/installer/desktop,
+and (3) should be filed only once the 1.0.0 milestone ISO exists.
 Delete this header before submitting.
 
 ---
@@ -11,7 +11,7 @@ Delete this header before submitting.
 ## Submission fields
 
 - **Name:** Sayanox OS
-- **Version:** 0.2.0
+- **Version:** 1.0.0
 - **OS Type:** Linux
 - **Based on:** Debian (trixie)
 - **Origin:** India
@@ -39,7 +39,7 @@ en_US.UTF-8; Bengali support is an optional add-on.
 - **Home page:** https://github.com/sayan9168/sayanox-os
 - **Source repository:** https://github.com/sayan9168/sayanox-os (OS),
   https://github.com/sayan9168/sayanox (language/compiler)
-- **Latest release:** 0.2.0 (milestone; ISO produced by
+- **Latest release:** 1.0.0 (milestone; ISO produced by
   `make phase1` on a Debian 13 host)
 - **License:** MIT
 - **Maintainer:** Sayan Mahata (sayan9168)
@@ -51,7 +51,7 @@ en_US.UTF-8; Bengali support is an optional add-on.
 
 ## Checklist before submitting
 
-- [ ] Build `sayanox-0.2.0.iso` on a Debian 13 host (`make phase1`)
+- [ ] Build `sayanox-1.0.0.iso` on a Debian 13 host (`make phase1`)
 - [ ] Boot test in QEMU (live session reaches Plasma)
 - [ ] Installer test (Calamares install → reboot into installed system)
 - [ ] Screenshots: live desktop, installer welcome, `sx doctor`
