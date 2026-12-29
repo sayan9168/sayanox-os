@@ -1,0 +1,71 @@
+// sayanox/tools/sayanox-dev.sa -- developer toolchain toggle
+// Installed as: /usr/bin/sayanox-dev (.deb package: sayanox-dev)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+//   on:     apt-get install -y build-essential git
+//   off:    apt-get remove -y build-essential git (no purge, no autoremove)
+//   status: report both packages with dpkg-query
+// Exit status: apt-get status propagated (1 if it could not start); 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-dev on|off|status"
+    show "Toggle the developer toolchain (build-essential + git) via apt-get."
+    show "Run 'on'/'off' with sudo for system changes."
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-dev on|off|status"
+  hold done_u = exit(2)
+}
+
+hold action = arg(1)
+hold known = 0
+when string_eq(action, "on") { hold known = 1 }
+when string_eq(action, "off") { hold known = 1 }
+when string_eq(action, "status") { hold known = 1 }
+when known == 0 {
+  show concat("sayanox-dev: unknown action: ", action)
+  show "Usage: sayanox-dev on|off|status"
+  hold done_b = exit(2)
+}
+
+when string_eq(action, "on") {
+  show "Installing developer toolchain (build-essential git)..."
+  hold st = run_command("apt-get install -y build-essential git")
+  hold code = st
+  when code < 0 { hold code = 1 }
+  when code != 0 {
+    show concat("sayanox-dev: apt-get failed with status ", numstr(code))
+    hold fin = exit(code)
+  }
+  show "Developer toolchain installed."
+  show "Next: clone sayan9168/sayanox and run ./sx target gen2."
+}
+
+when string_eq(action, "off") {
+  show "Removing developer toolchain (build-essential git)..."
+  hold st2 = run_command("apt-get remove -y build-essential git")
+  hold code2 = st2
+  when code2 < 0 { hold code2 = 1 }
+  when code2 != 0 {
+    show concat("sayanox-dev: apt-get failed with status ", numstr(code2))
+    hold fin2 = exit(code2)
+  }
+  show "Developer toolchain removed (kept in apt cache; apt autoremove cleans up)."
+}
+
+when string_eq(action, "status") {
+  hold q1 = pr_capture("dpkg-query -W build-essential", "/tmp/sayanox-dev-status.txt")
+  hold s1 = "not installed"
+  when tx_contains(q1, "install ok installed") == 1 { hold s1 = "installed" }
+  show concat("build-essential: ", s1)
+  hold q2 = pr_capture("dpkg-query -W git", "/tmp/sayanox-dev-status.txt")
+  hold s2 = "not installed"
+  when tx_contains(q2, "install ok installed") == 1 { hold s2 = "installed" }
+  show concat("git:             ", s2)
+}

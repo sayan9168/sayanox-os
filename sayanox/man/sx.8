@@ -22,6 +22,9 @@ sx \- Sayanox OS command-line entrypoint
 .br
 .B sx driver
 .RI [ list | install | remove ]
+.br
+.B sx dev
+.RI [ on | off | status ]
 .SH DESCRIPTION
 .B sx
 is the main command-line entrypoint of Sayanox OS.
@@ -64,6 +67,11 @@ Runs
 List, install, or remove hardware drivers.
 Runs
 .BR sayanox-driver (8).
+.TP
+.B dev
+Toggle the developer toolchain (build-essential + git).
+Runs
+.BR sayanox-dev (8).
 .PP
 With no command,
 .B sx
@@ -96,6 +104,7 @@ Shared Sayanox standard library used by the tools.
 .BR sayanox-update (8),
 .BR sayanox-doctor (8),
 .BR sayanox-backup (8),
-.BR sayanox-driver (8)
+.BR sayanox-driver (8),
+.BR sayanox-dev (8)
 .SH VERSION
-Sayanox OS 0.1-alpha (Phase 2 identity layer).
+Sayanox OS 0.1.0-alpha (Phase 2 identity layer; dev command Phase 3).

@@ -107,6 +107,7 @@ tool_long() {
     doctor)  echo "Checks OS identity (ID_LIKE=debian), Sayanox installation, locale, hostname, GRUB theme, network and privileges." ;;
     backup)  echo "Creates and restores tar.gz backups of /etc, /usr/lib/sayanox and /var/lib/dpkg." ;;
     driver)  echo "Lists loaded modules and firmware; installs/removes driver packages with apt-get." ;;
+    dev)     echo "Toggles the developer toolchain (build-essential + git) via apt-get: on, off, status. Phase 3." ;;
   esac
 }
 
@@ -172,14 +173,14 @@ cmd_build() {
   local tool_dep="libc6 (>= 2.36), sayanox-stdlib (= $VERSION)"
   local sx_dep="libc6 (>= 2.36), sayanox-stdlib (= $VERSION)"
   local t
-  for t in fetch welcome install update doctor backup driver; do
+  for t in fetch welcome install update doctor backup driver dev; do
     sx_dep="$sx_dep, sayanox-$t (= $VERSION)"
   done
   build_tool_pkg sayanox-sx sx sx utils "$sx_dep" \
     "Sayanox OS main CLI entrypoint (/usr/bin/sx)" \
-    "Dispatches to the sayanox-* tools: fetch, welcome, install, update, doctor, backup, driver. Written in Sayanox (.sa)."
+    "Dispatches to the sayanox-* tools: fetch, welcome, install, update, doctor, backup, driver, dev. Written in Sayanox (.sa)."
 
-  for t in fetch welcome install update doctor backup driver; do
+  for t in fetch welcome install update doctor backup driver dev; do
     build_tool_pkg "sayanox-$t" "sayanox-$t" "sayanox-$t" utils "$tool_dep" \
       "$(tool_desc "$t")" "$(tool_long "$t")"
   done
@@ -205,7 +206,7 @@ cmd_check() {
     if command -v "$c" >/dev/null 2>&1; then echo "   [ok] $c"; else echo "   [miss] $c"; missing=1; fi
   done
   local t
-  for t in sx sayanox-fetch sayanox-welcome sayanox-install sayanox-update sayanox-doctor sayanox-backup sayanox-driver; do
+  for t in sx sayanox-fetch sayanox-welcome sayanox-install sayanox-update sayanox-doctor sayanox-backup sayanox-driver sayanox-dev; do
     if [ ! -f "$REPO_ROOT/sayanox/tools/$t.sa" ]; then
       echo "   [miss] sayanox/tools/$t.sa"
       missing=1

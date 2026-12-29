@@ -23,6 +23,7 @@ Sayanox language (`.sa`). Per the project's locked decisions:
 | `sayanox-doctor`   | System diagnostics / self-check  | `tools/sayanox-doctor.sa`    |
 | `sayanox-backup`   | System backup/restore helper     | `tools/sayanox-backup.sa`    |
 | `sayanox-driver`   | Hardware driver management       | `tools/sayanox-driver.sa`    |
+| `sayanox-dev`      | Developer toolchain toggle (Phase 3) | `tools/sayanox-dev.sa`   |
 
 ## Stdlib (`stdlib/`)
 
@@ -36,7 +37,7 @@ explicit `tx_`/`pr_`/`si_` prefixes (the language module contract):
 
 ## Man pages (`man/`)
 
-Section-8 sources `*.8` for `sx` and all seven tools. Run
+Section-8 sources `*.8` for `sx` and all eight tools. Run
 `make manpages` to regenerate `overlay/usr/share/man/man8/*.gz`
 (see `docs/MAN_PAGES.md`).
 

@@ -15,6 +15,7 @@
 #   SAX_DESKTOP=none     Text-mode live system only (no desktop, no SDDM)
 #   SAX_LIVE_USER        Live user name (default: sayanox)
 #   SAX_LIVE_PASSWORD    Live user password (default: same as SAX_LIVE_USER)
+#   SAX_INSTALLER        calamares (default, Plasma only) or none (Phase 3)
 #                        Live ISO only — the installer (Phase 3) sets real
 #                        credentials on the installed system.
 #   SAX_PACKAGES_DIR     Directory with built sayanox-* .deb packages
@@ -30,6 +31,7 @@ OVERLAY_DIR="$REPO_ROOT/overlay"
 BRANDING_DIR="$REPO_ROOT/branding"
 
 DESKTOP="${SAX_DESKTOP:-plasma}"
+INSTALLER="${SAX_INSTALLER:-calamares}"
 LIVE_USER="${SAX_LIVE_USER:-sayanox}"
 LIVE_PASSWORD="${SAX_LIVE_PASSWORD:-$LIVE_USER}"
 
@@ -204,9 +206,41 @@ EOF
     step "   no .deb packages in $pkgdir -- skipped (build with: make packages)"
     step "   sayanox-* services intentionally NOT enabled without the binaries"
   fi
+  # --- Phase 3: Calamares installer (live session only) ---
+  if [ "$INSTALLER" = "calamares" ]; then
+    case "$DESKTOP" in
+      plasma) ;;
+      *) err "SAX_INSTALLER=calamares needs SAX_DESKTOP=plasma (got: $DESKTOP)"; return 1 ;;
+    esac
+    step "8b. Calamares installer (Phase 3)"
+
+    # Calamares' binary + Qt/QML modules come from Debian trixie
+    # (calamares is in the archive since bookworm). Network access
+    # is needed for this step, as for the desktop packages above.
+    if ! chroot "$ROOTFS_DIR" /bin/sh -c 'apt-get install -y -qq calamares cryptsetup'; then
+      err "Failed to install calamares/cryptsetup in chroot"
+      return 1
+    fi
+
+    mkdir -p "$ROOTFS_DIR/etc/calamares/modules"
+    cp "$REPO_ROOT/installer/calamares/settings.conf" "$ROOTFS_DIR/etc/calamares/settings.conf"
+    chroot "$ROOTFS_DIR" install -d /usr/share/calamares/branding/sayanox
+    cp -a "$REPO_ROOT/installer/calamares/branding/." "$ROOTFS_DIR/usr/share/calamares/branding/sayanox/"
+    cp -a "$REPO_ROOT/installer/calamares/modules/." "$ROOTFS_DIR/etc/calamares/modules/"
+    AUTOSTART_FILE="home/$LIVE_USER/.config/autostart/sayanox-installer.desktop"
+    mkdir -p "$ROOTFS_DIR/home/$LIVE_USER/.config/autostart"
+    cp "$REPO_ROOT/installer/sayanox-installer.desktop" "$ROOTFS_DIR/$AUTOSTART_FILE"
+    chroot "$ROOTFS_DIR" chown "$LIVE_USER:$LIVE_USER" "$AUTOSTART_FILE"
+  elif [ "$INSTALLER" = "none" ]; then
+    step "8b. Installer skipped (SAX_INSTALLER=none)"
+  else
+    err "SAX_INSTALLER must be 'calamares' or 'none' (got: $INSTALLER)"
+    return 1
+  fi
+
   step "Branding complete: $ROOTFS_DIR"
   echo "   Live user: $LIVE_USER / password: $LIVE_PASSWORD (autologin on by default with SAX_DESKTOP=plasma)"
-  echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-0.0.1.iso)"
+  echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-0.2.0.iso)"
 }
 
 usage() {

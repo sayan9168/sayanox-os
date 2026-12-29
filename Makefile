@@ -5,7 +5,7 @@
 #   make phase1      # Phase 0+1 end to end: bootstrap + branding + iso
 #   make bootstrap   # Phase 0 — trixie minbase rootfs (mmdebstrap)
 #   make branding    # Phase 1 — kernel, live-boot, plymouth, GRUB, SDDM, live user
-#   make iso         # Phase 1 — squashfs + GRUB -> sayanox-0.0.1.iso (+ .sha256)
+#   make iso         # Phase 1 — squashfs + GRUB -> sayanox-0.2.0.iso (+ .sha256)
 #   make image       # Phase 0 — raw disk image for QEMU (needs kernel/branding)
 #   make phase2      # Phase 2 — validate + build the sayanox-* .deb packages
 #   make packages    # Phase 2 — gen2-compile the .sa tools -> build/packages/*.deb
@@ -24,7 +24,7 @@ help:
 	@echo "  phase1     - Phase 0+1 end to end: bootstrap + branding + iso"
 	@echo "  bootstrap  - Phase 0: trixie minbase rootfs (build/00-debootstrap.sh)"
 	@echo "  branding   - Phase 1: kernel, live-boot, plymouth, GRUB, SDDM, live user (build/10-branding.sh)"
-	@echo "  iso        - Phase 1: squashfs + GRUB -> sayanox-0.0.1.iso + .sha256 (build/20-iso.sh)"
+	@echo "  iso        - Phase 1: squashfs + GRUB -> sayanox-0.2.0.iso + .sha256 (build/20-iso.sh)"
 	@echo "  image      - Phase 0: raw QEMU disk image (build/00-debootstrap.sh image)"
 	@echo "  phase2     - Phase 2 end to end: check + packages"
 	@echo "  packages   - Phase 2: build sayanox-* .deb packages (build/30-packages.sh; needs gen2, see SAX_LANG_DIR)"
@@ -68,4 +68,4 @@ check:
 	@python3 build/check.py
 
 clean:
-	rm -rf rootfs image sayanox-0.0.1.iso sayanox-0.0.1.iso.sha256 sayanox-0.0.1.img build/packages build/pkg-stage
+	rm -rf rootfs image sayanox-0.2.0.iso sayanox-0.2.0.iso.sha256 sayanox-0.2.0.img build/packages build/pkg-stage

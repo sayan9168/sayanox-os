@@ -149,9 +149,66 @@ EOF
   step "7. Build ISO with GRUB + xorriso ($ISO_FILE)"
   grub-mkrescue -o "$ISO_FILE" "$ISO_DIR"
   if [ -d /usr/lib/grub/x86_64-efi ]; then
-    step "   host has grub EFI modules - UEFI boot image embedded (Secure Boot: Phase 3)"
+    step "   host has grub EFI modules - UEFI boot image embedded (unsigned GRUB)"
   else
     step "   BIOS boot only - install grub-efi-amd64-bin on the host and rebuild for UEFI"
+  fi
+
+  # --- Phase 3: Secure Boot chain (opt-in, Debian-signed host packages) ---
+  # SAX_SECURE_BOOT=1 rebuilds the ISO so its EFI boot image is a FAT
+  # image carrying Debian's Microsoft-signed shim + signed GRUB
+  # (host packages: shim-signed + grub-efi-amd64-signed + mtools).
+  # grub-mkrescue (step 7) embeds an *unsigned* EFI image, so this
+  # replaces it: extract grub-mkrescue's BIOS eltorito.img, build a
+  # signed FAT image with mtools, and rebuild the ISO with xorriso
+  # directly (BIOS El Torito + EFI alternative boot, hybrid GPT).
+  # Any failure aborts the build (set -e) — never silently ship the
+  # unsigned ISO as if it were Secure Boot capable.
+  if [ "${SAX_SECURE_BOOT:-0}" = "1" ]; then
+    SHIM="/usr/lib/shim/shimx64.efi.signed"
+    SGRUB="/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"
+    if [ ! -f "$SHIM" ] || [ ! -f "$SGRUB" ]; then
+      err "SAX_SECURE_BOOT=1 needs shim-signed + grub-efi-amd64-signed on the build host"
+      return 1
+    fi
+    require_cmd mformat
+    require_cmd mmd
+    require_cmd mcopy
+
+    step "7b. Secure Boot EFI chain (Debian signed shim + GRUB)"
+
+    # 1. Extract the BIOS boot image grub-mkrescue embedded.
+    mkdir -p "$ISO_DIR/boot/grub/i386-pc"
+    xorriso -osirrox on -indev "$ISO_FILE" \
+      -extract /boot/grub/i386-pc/eltorito.img \
+      "$ISO_DIR/boot/grub/i386-pc/eltorito.img" >/dev/null
+
+    # 2. FAT image: shim as BOOTX64.EFI (firmware entry), signed GRUB,
+    #    and a grub.cfg that finds the ISO9660 filesystem by its
+    #    kernel file, then chains to the real config on the ISO.
+    EFI_IMG="$ISO_DIR/efi.img"
+    dd if=/dev/zero of="$EFI_IMG" bs=512 count=20480 status=none
+    mformat -i "$EFI_IMG" ::
+    mmd -i "$EFI_IMG" ::/EFI
+    mmd -i "$EFI_IMG" ::/EFI/BOOT
+    mcopy -i "$EFI_IMG" "$SHIM" ::/EFI/BOOT/BOOTX64.EFI
+    mcopy -i "$EFI_IMG" "$SGRUB" ::/EFI/BOOT/grubx64.efi
+    cat > "$ISO_DIR/efi-boot-grub.cfg" <<'EOF'
+search --no-floppy --file /live/vmlinuz --set=root
+set prefix=($root)/boot/grub
+configfile ($root)/boot/grub/grub.cfg
+EOF
+    mcopy -i "$EFI_IMG" "$ISO_DIR/efi-boot-grub.cfg" ::/EFI/BOOT/grub.cfg
+    rm -f "$ISO_DIR/efi-boot-grub.cfg"
+
+    # 3. Rebuild the ISO: BIOS El Torito + signed EFI alternative boot.
+    xorriso -as mkisofs -o "$ISO_FILE" \
+      -iso-level 3 -R -J -V "Sayanox OS" \
+      -b boot/grub/i386-pc/eltorito.img -no-emul-boot -boot-load-size 4 -boot-info-table \
+      -eltorito-alt-boot -e efi.img -no-emul-boot \
+      --protective-msdos-label -isohybrid-gpt-basdat \
+      "$ISO_DIR"
+    step "   Secure Boot ISO ready (signed shim + GRUB; verify on hardware)"
   fi
 
   step "8. SHA256 checksum ($SHA_FILE)"
