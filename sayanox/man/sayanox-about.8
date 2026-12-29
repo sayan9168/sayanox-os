@@ -1,0 +1,44 @@
+.TH SAYANOX-ABOUT 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-about \- About Sayanox OS (graphical window)
+.SH SYNOPSIS
+.B sayanox-about
+.SH DESCRIPTION
+.B sayanox-about
+opens a graphical About window showing the OS name, version,
+kernel, hostname and user. It is the first GUI application
+written in Sayanox (Phase 4): the program collects the system
+information with the sysinfo standard library, generates a
+Qt 6 QML window, and runs it with
+.B qmlscene6
+(or
+.BR qmlscene ),
+which ships with Qt 6 / Plasma desktops.
+.PP
+There is no FFI binding yet; the window is data-driven by this
+program (the QML file is generated in /tmp and removed after the
+window closes). If no QML runner is available, the tool explains
+what to install and suggests
+.BR sx-fetch (8)
+as the text alternative.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+The exit status of the QML runner is propagated.
+.TP
+.B 1
+No QML runner found (qmlscene6/qmlscene missing).
+.TP
+.B 2
+Usage error (unknown option).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-fetch (8),
+.BR sayanox-tui (8)
+.SH VERSION
+Sayanox OS 1.0.0 (Phase 4). Written in Sayanox (.sa).

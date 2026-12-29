@@ -1,0 +1,81 @@
+// sayanox/tools/sayanox-tui.sa -- Sayanox OS text console (TUI)
+// Installed as: /usr/bin/sayanox-tui (.deb package: sayanox-tui)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Phase 4: interactive line-based console over the sysinfo stdlib
+// and the other sayanox-* tools. Reads one command per line from
+// stdin (read_line); EOF (empty reads in a row) exits cleanly so
+// the console is safe to drive from a pipe:  printf 'q\n' | sayanox-tui
+// Exit status: 0 on quit/EOF, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+use "sayanox/stdlib/sysinfo.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-tui"
+    show "Interactive console: fetch, doctor, update, backup, dev, quit."
+    show "Type a command name (or its letter) and press Enter."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-tui: unknown option: ", arg(1))
+  hold done_u = exit(2)
+}
+
+show "Sayanox OS console (sayanox-tui, Phase 4)"
+hold osname = tx_strip_quotes(si_os_field("PRETTY_NAME"))
+when len(osname) == 0 { hold osname = "Sayanox OS" }
+show concat("OS:       ", osname)
+show concat("Kernel:   ", si_kernel())
+show concat("Hostname: ", si_hostname())
+show concat("User:     ", si_user())
+show "Commands: fetch (f) | doctor (d) | update (u) | backup (b) | dev (v) | quit (q)"
+
+hold running = 1
+hold empties = 0
+while running == 1 {
+  hold w = write_out("sayanox> ")
+  hold line = tx_trim(read_line())
+  when len(line) == 0 {
+    hold empties = empties + 1
+    when empties > 9 {
+      show "sayanox-tui: end of input -- bye."
+      hold running = 0
+    }
+  } otherwise {
+    hold empties = 0
+    hold known = 0
+    when string_eq(line, "q") or string_eq(line, "quit") or string_eq(line, "exit") {
+      hold known = 1
+      show "Bye."
+      hold running = 0
+    }
+    when string_eq(line, "f") or string_eq(line, "fetch") {
+      hold known = 1
+      hold c1 = run_command("/usr/bin/sayanox-fetch")
+    }
+    when string_eq(line, "d") or string_eq(line, "doctor") {
+      hold known = 1
+      hold c2 = run_command("/usr/bin/sayanox-doctor")
+    }
+    when string_eq(line, "u") or string_eq(line, "update") {
+      hold known = 1
+      show "Running system update (apt-get; may need sudo)..."
+      hold c3 = run_command("/usr/bin/sayanox-update")
+    }
+    when string_eq(line, "b") or string_eq(line, "backup") {
+      hold known = 1
+      show "Creating a backup archive..."
+      hold c4 = run_command("/usr/bin/sayanox-backup create")
+    }
+    when string_eq(line, "v") or string_eq(line, "dev") {
+      hold known = 1
+      hold c5 = run_command("/usr/bin/sayanox-dev status")
+    }
+    when known == 0 {
+      show concat("sayanox-tui: unknown command: ", line)
+      show "Try: fetch doctor update backup dev quit"
+    }
+  }
+}

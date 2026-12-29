@@ -1,0 +1,55 @@
+.TH SAYANOX-TUI 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-tui \- Sayanox OS interactive text console
+.SH SYNOPSIS
+.B sayanox-tui
+.SH DESCRIPTION
+.B sayanox-tui
+is the Phase 4 text-mode console of Sayanox OS. It shows basic
+system information (from the sysinfo standard library) and then
+reads one command per line from standard input:
+.TP
+.B fetch\fR (f)
+Print system information (sayanox-fetch).
+.TP
+.B doctor\fR (d)
+Run system diagnostics (sayanox-doctor).
+.TP
+.B update\fR (u)
+Refresh and upgrade packages (sayanox-update; may need sudo).
+.TP
+.B backup\fR (b)
+Create a backup archive (sayanox-backup create).
+.TP
+.B dev\fR (v)
+Show the developer toolchain status (sayanox-dev status).
+.TP
+.B quit\fR (q)
+Exit the console.
+.PP
+End of input (EOF) also exits the console cleanly, so it can be
+driven from a pipe, for example:
+.B printf 'q\\n' | sayanox-tui
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Quit or end of input reached.
+.TP
+.B 2
+Usage error (unknown option).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-fetch (8),
+.BR sayanox-doctor (8),
+.BR sayanox-update (8),
+.BR sayanox-backup (8),
+.BR sayanox-dev (8)
+.SH VERSION
+Sayanox OS 1.0.0 (Phase 4). Written in Sayanox (.sa).

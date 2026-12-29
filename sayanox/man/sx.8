@@ -25,6 +25,16 @@ sx \- Sayanox OS command-line entrypoint
 .br
 .B sx dev
 .RI [ on | off | status ]
+.br
+.B sx tui
+.br
+.B sx dict
+.IR word
+.br
+.B sx about
+.br
+.B sx pkg
+.RI [ search | info | install | remove | list ]
 .SH DESCRIPTION
 .B sx
 is the main command-line entrypoint of Sayanox OS.
@@ -72,6 +82,26 @@ Runs
 Toggle the developer toolchain (build-essential + git).
 Runs
 .BR sayanox-dev (8).
+.TP
+.B tui
+Interactive text console over the other tools.
+Runs
+.BR sayanox-tui (8).
+.TP
+.B dict
+Offline English-Bengali dictionary lookup.
+Runs
+.BR sayanox-dict (8).
+.TP
+.B about
+Graphical About window (Qt6 QML).
+Runs
+.BR sayanox-about (8).
+.TP
+.B pkg
+Package manager frontend (search/info/install/remove/list).
+Runs
+.BR sxpkg (8).
 .PP
 With no command,
 .B sx
@@ -105,6 +135,10 @@ Shared Sayanox standard library used by the tools.
 .BR sayanox-doctor (8),
 .BR sayanox-backup (8),
 .BR sayanox-driver (8),
-.BR sayanox-dev (8)
+.BR sayanox-dev (8),
+.BR sayanox-tui (8),
+.BR sayanox-dict (8),
+.BR sayanox-about (8),
+.BR sxpkg (8)
 .SH VERSION
-Sayanox OS 0.1.0-alpha (Phase 2 identity layer; dev command Phase 3).
+Sayanox OS 1.0.0 (Phase 4).

@@ -1,0 +1,88 @@
+// sayanox/tools/sayanox-about.sa -- About Sayanox OS (GUI window)
+// Installed as: /usr/bin/sayanox-about (.deb package: sayanox-about)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Phase 4: first GUI app written in Sayanox. The .sa logic collects
+// system information (sysinfo stdlib), generates a Qt 6 QML window,
+// and runs it with qmlscene6/qmlscene (spawned; part of a Plasma /
+// Qt6 desktop). There is no FFI binding yet -- the window is data
+// driven by this program. Without a QML runner the tool explains
+// what is missing and exits 1.
+// Exit status: QML runner status propagated; 1 = no runner, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+use "sayanox/stdlib/sysinfo.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-about"
+    show "Open a graphical About window for Sayanox OS (Qt6 QML)."
+    show "Needs qmlscene6 (or qmlscene) from a Qt6/Plasma desktop."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-about: unknown option: ", arg(1))
+  hold done_u = exit(2)
+}
+
+hold runner = ""
+hold probe6 = run_command("command -v qmlscene6 >/dev/null 2>&1")
+when probe6 == 0 { hold runner = "qmlscene6" }
+when len(runner) == 0 {
+  hold probe = run_command("command -v qmlscene >/dev/null 2>&1")
+  when probe == 0 { hold runner = "qmlscene" }
+}
+when len(runner) == 0 {
+  show "sayanox-about: no Qt6 QML runner found (qmlscene6/qmlscene)."
+  show "Install qtdeclarative6-qmltooling or a Plasma desktop, then retry."
+  show "Text alternative: sx fetch"
+  hold done_r = exit(1)
+}
+
+hold osname = tx_strip_quotes(si_os_field("PRETTY_NAME"))
+when len(osname) == 0 { hold osname = "Sayanox OS" }
+hold ver = tx_strip_quotes(si_os_field("VERSION_ID"))
+hold kern = tx_strip_quotes(si_kernel())
+hold hostn = tx_strip_quotes(si_hostname())
+hold usr = tx_strip_quotes(si_user())
+
+hold q = ""
+hold q = concat(q, "import QtQuick\n")
+hold q = concat(q, "import QtQuick.Window\n")
+hold q = concat(q, "Window {\n")
+hold q = concat(q, "    visible: true\n")
+hold q = concat(q, "    width: 520\n")
+hold q = concat(q, "    height: 320\n")
+hold q = concat(q, "    title: \"About Sayanox OS\"\n")
+hold q = concat(q, "    Rectangle {\n")
+hold q = concat(q, "        anchors.fill: parent\n")
+hold q = concat(q, "        color: \"#1E2A38\"\n")
+hold q = concat(q, "        Column {\n")
+hold q = concat(q, "            anchors.centerIn: parent\n")
+hold q = concat(q, "            spacing: 12\n")
+hold q = concat(q, "            Text { text: \"")
+hold q = concat(q, osname)
+hold q = concat(q, "\"; color: \"white\"; font.pointSize: 28; font.bold: true }\n")
+hold q = concat(q, "            Text { text: \"Version ")
+hold q = concat(q, ver)
+hold q = concat(q, "\"; color: \"#B8C4D4\"; font.pointSize: 15 }\n")
+hold q = concat(q, "            Text { text: \"Kernel: ")
+hold q = concat(q, kern)
+hold q = concat(q, "\"; color: \"#B8C4D4\"; font.pointSize: 13 }\n")
+hold q = concat(q, "            Text { text: \"Host: ")
+hold q = concat(q, hostn)
+hold q = concat(q, "  User: ")
+hold q = concat(q, usr)
+hold q = concat(q, "\"; color: \"#B8C4D4\"; font.pointSize: 13 }\n")
+hold q = concat(q, "            Text { text: \"Tools written in Sayanox (.sa)\"; color: \"#6FC3FF\"; font.pointSize: 12 }\n")
+hold q = concat(q, "        }\n")
+hold q = concat(q, "    }\n")
+hold q = concat(q, "}\n")
+
+hold qml_path = "/tmp/sayanox-about.qml"
+hold w = write_file(qml_path, q)
+hold st = run_command(concat(runner, concat(" ", qml_path)))
+hold rm = run_command(concat("rm -f ", qml_path))
+hold code = st
+when code < 0 { hold code = 1 }
+hold fin = exit(code)
