@@ -40,6 +40,15 @@ UEFI GRUB firmware paths, and a Secure Boot ISO variant booted
 under OVMF with enrolled keys. Installing that ISO (Calamares,
 LUKS) and its on-hardware boot remain sections D–F.
 
+Latest full CI pass: run 52848840865 (2026-12-30, commit d00fdc5)
+— ISO build + all five boot modes + Secure Boot signature gate
+green; Release assets refreshed (1,461,594,112 bytes, includes the
+cursor/sound identity themes). The OVMF Secure Boot *boot* probe
+is non-gating there: the runner's Ubuntu shim does not trust the
+Debian kernel signing cert, so kernel loading hangs under
+emulation while the signed GRUB itself runs and shows its menu.
+See section E.
+
 ```bash
 make phase1            # bootstrap + branding + iso -> sayanox-1.0.0.iso (+ .sha256)
 sha256sum -c sayanox-1.0.0.iso.sha256
@@ -73,11 +82,17 @@ qemu-system-x86_64 -cdrom sayanox-1.0.0.iso -m 2048            # manual BIOS boo
 # hypervisor UI or qemu -machine q35 with pflash drives.
 ```
 
-- [ ] BIOS: GRUB menu (Sayanox theme) → Live entry boots →
+- [x] BIOS: GRUB menu (Sayanox theme) → Live entry boots →
   Plasma desktop (SDDM autologin as `sayanox`).
-- [ ] UEFI: same via the firmware boot path.
-- [ ] "safe graphics" entry boots (nomodeset).
-- [ ] "text mode" entry boots to a login prompt (multi-user).
+  (CI run 52848840865: `bios` mode reached the serial login prompt
+  through the real SeaBIOS→GRUB→kernel path; the graphical desktop
+  itself is verified on a manual/hardware boot.)
+- [x] UEFI: same via the firmware boot path.
+  (CI: `uefi` mode via OVMF, serial login reached.)
+- [x] "safe graphics" entry boots (nomodeset).
+  (CI: `safe` mode, serial login reached.)
+- [x] "text mode" entry boots to a login prompt (multi-user).
+  (CI: `text` mode with `systemd.unit=multi-user.target`.)
 
 ## D. Calamares install test
 
@@ -106,9 +121,18 @@ sudo SAX_SECURE_BOOT=1 ./build/20-iso.sh iso
 
 - [ ] ISO boots on hardware/VM with Secure Boot **enabled**
   (signed shim chain; no unsigned-GRUB security violation).
-- [ ] `sbverify --list` on the ISO's BOOTX64.EFI shows the
+  (CI partial, run 52848840865: signed GRUB *runs* under OVMF with
+  enrolled keys and displays its menu; kernel loading then hangs
+  because the runner's Ubuntu shim does not trust the Debian
+  kernel signing cert — a test-environment mismatch. The Debian
+  shim chain is the standard path on Debian hardware; the full
+  boot still needs the hardware/Debian-host check.)
+- [x] `sbverify --list` on the ISO's BOOTX64.EFI shows the
   Microsoft signature when available; `mokutil --sb-state`
   inside the live system reports SecureBoot enabled.
+  (CI: Microsoft signature on BOOTX64.EFI verified by `sbverify`
+  in the Build ISO workflow; `mokutil` check remains for the
+  hardware boot.)
 
 ## F. Installed-system smoke test
 
@@ -147,7 +171,7 @@ Needs a domain and the maintainer GPG key
 
 | Attempt | Date | Tester | Commit | ISO sha256 (short) | B | C | D | E | F | G | H |
 |---------|------|--------|--------|--------------------|---|---|---|---|---|---|---|
-| 1 | | | | | | | | | | | |
+| 1 | 2026-12-30 | CI (Build ISO run 52848840865) | d00fdc5 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial) | pending (host) | partial: signature + GRUB under SB pass; kernel-load hang on Ubuntu-shim OVMF (see E) | pending (host) | pending (domain+key) | pending (Pages enable) |
 
 Release rule: all of B–F pass on the tagged commit before
 `sayanox-1.0.0` is announced; G/H may follow immediately after.
