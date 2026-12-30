@@ -100,6 +100,15 @@ cmd_bootstrap() {
   step "Preparing: mmdebstrap $SUITE ($ARCH) -> $ROOTFS_DIR"
   mkdir -p "$ROOTFS_DIR"
 
+  # Extra packages go through --include=... (comma-separated).
+  # Bare positional words after the mirror are taken as further
+  # MIRRORs by mmdebstrap ("E: invalid mirror: systemd-sysv").
+  local include=""
+  local pkg
+  for pkg in "${EXTRA_PKGS[@]}"; do
+    include+="${include:+,}$pkg"
+  done
+
   # --mode=root: this script runs under sudo (require_root above).
   # (mmdebstrap has no "chroot" mode; valid modes are auto, sudo,
   # root, unshare, fakeroot, fakechroot, chrootless.)
@@ -107,8 +116,8 @@ cmd_bootstrap() {
     --arch="$ARCH" \
     --variant="$VARIANT" \
     --mode=root \
-    "$SUITE" "$ROOTFS_DIR" "$MIRROR" \
-    "${EXTRA_PKGS[@]}"
+    --include="$include" \
+    "$SUITE" "$ROOTFS_DIR" "$MIRROR"
 
   step "Copying overlay files ($OVERLAY_DIR -> $ROOTFS_DIR)"
   cp -a "$OVERLAY_DIR/." "$ROOTFS_DIR/"
