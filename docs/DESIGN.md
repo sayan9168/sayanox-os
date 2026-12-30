@@ -99,14 +99,21 @@ Only `.deb` packages; never forks Debian repos.
 - **Low-spec profile**: `SAX_PROFILE=low` makes branding default to text mode (no desktop, no installer) unless SAX_DESKTOP/SAX_INSTALLER are set explicitly.
 - **Versioning**: OS and packages move to 1.0.0 at this milestone (the alpha package versioning ends).
 
-## 12. Versioning
+## 12. Evolution (Phase 5)
+
+- **LFS lab**: `docs/LFS-LAB.md` + `build/50-lfs-lab.sh` (`check`/`plan`, `make lfs-lab`) — a learning sandbox in a VM following the current LFS book. Explicitly **not** a shipping base; nothing from the lab enters the ISO pipeline. Port-worthy findings return as ordinary reviewed features.
+- **Component replacement**: one at a time, opt-in first, rollback path documented before the change (`docs/PHASE5.md` matrix: init/shell/coreutils/pkgmgr/kernel). systemd, bash and coreutils stay in the base; the kernel stays Debian's behind the `linux-image-sayanox` metapackage.
+- **Sayanox shell**: `sayanox-shell` (`sx shell`) is the first native shell layer — a `.sa` REPL with native `cd`/`help`/`clear`/`exit` builtins that runs other lines through `/bin/sh` in the tracked directory. Rollback: bash was never removed.
+- **Versioning**: Phase 5 stays on the 1.0.0 line (no bump; exploration on top of the 1.0 milestone).
+
+## 13. Versioning
 
 - `sayanox-0.0.1` — Phase 0/1 development bootable (rootfs + ISO)
 - `sayanox-0.1-alpha` — Phase 2 milestone (Sayanox toolchain in `.sa`, own APT repo)
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 13. Constraints (hard, from roadmap)
+## 14. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.
