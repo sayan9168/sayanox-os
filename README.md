@@ -48,6 +48,8 @@
 - [x] Phase 4 code-complete: `sxpkg` package frontend, `sx tui` text console, `sx dict` offline Bengali dictionary, `sx about` first GUI app (Qt6 QML), `linux-image-sayanox` metapackage, Bengali IME/TTS opt-in (`SAX_BENGALI=1`), low-spec profile (`SAX_PROFILE=low`)
 - [ ] Phase 4 host steps: 1.0 hardware verification (install, Secure Boot, GUI on Plasma) → `sayanox-1.0.0` milestone
 - [x] Phase 5 code-complete scaffold: `sx shell` (Sayanox REPL), LFS learning lab (`docs/LFS-LAB.md`, `build/50-lfs-lab.sh`, `make lfs-lab` — never the shipping base), component-replacement matrix with rollback paths (`docs/PHASE5.md`); stays on the 1.0.0 line
+- [x] Phase 6 verification kit code-complete: `build/60-verify.sh` + `make verify` + `docs/HOST-VERIFICATION.md` sign-off checklist (ISO build → QEMU → install+LUKS → Secure Boot → smoke → publish)
+- [ ] Execute verification on a Debian 13 host + hardware → `sayanox-1.0.0` release
 
 ## Roadmap (plan of record, 6 phases)
 
@@ -57,6 +59,7 @@
 - **Phase 3** — Calamares installer + branding, LUKS, UEFI+Secure Boot (Debian signed shim), website, DistroWatch → `sayanox-0.2`
 - **Phase 4** — Differentiation: `sxpkg`, `linux-image-sayanox`, TUI apps in `.sa`, GTK4/Qt bindings, first GUI app in `.sa`, Bengali-first features (IME/TTS/offline dictionary), low-spec profile → `sayanox-1.0`
 - **Phase 5** (year 2+) — Evolution: LFS learning lab in a VM (never the shipping base); replace Debian components one at a time with rollback paths (`sx shell` first). See `docs/PHASE5.md`.
+- **Phase 6** — Release verification: execute `docs/HOST-VERIFICATION.md` on a Debian 13 host + hardware (ISO, QEMU, install/LUKS, Secure Boot, publish) → `sayanox-1.0.0`.
 
 ## Locked decisions
 
@@ -89,6 +92,7 @@ sayanox-os/
 │   ├── DISTROWATCH.md      # Phase 3 — DistroWatch submission draft
 │   ├── LFS-LAB.md          # Phase 5 — LFS learning lab (never ships)
 │   ├── PHASE5.md           # Phase 5 — component replacement matrix
+│   ├── HOST-VERIFICATION.md # Phase 6 — 1.0.0 release-gate checklist
 │   └── ROADMAP.md
 ├── build/
 │   ├── 00-debootstrap.sh   # Phase 0 — mmdebstrap rootfs
@@ -96,6 +100,8 @@ sayanox-os/
 │   ├── 20-iso.sh           # Phase 1 — squashfs + GRUB → ISO (+ sha256); Phase 3 Secure Boot (7b)
 │   ├── 30-packages.sh      # Phase 2 — gen2-compile .sa tools → .deb packages
 │   ├── 40-repo.sh          # Phase 2 — publish debs to deb.sayanox.org (aptly)
+│   ├── 50-lfs-lab.sh       # Phase 5 — LFS lab host check/plan (learning only)
+│   ├── 60-verify.sh        # Phase 6 — host verification kit (make verify)
 │   └── check.py            # repo validation (make check)
 ├── overlay/
 │   ├── etc/...             # rootfs overlay (os-release, issue, hostname, locale, …)

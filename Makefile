@@ -11,12 +11,13 @@
 #   make packages    # Phase 2 — gen2-compile the .sa tools -> build/packages/*.deb
 #   make repo        # Phase 2 — publish packages to deb.sayanox.org (aptly, needs SAX_GPG_KEYID)
 #   make lfs-lab     # Phase 5 — LFS learning-lab host check + plan (never ships)
+#   make verify      # Phase 6 — host verification (prereqs + local checks)
 #   make manpages    # Regenerate overlay man .gz files from sayanox/man/*.8
 #   make check       # Validate scripts + repository files (no root needed)
 #   make clean       # Remove generated build artifacts
 #
 
-.PHONY: phase1 bootstrap branding iso image phase2 packages repo manpages check clean help lfs-lab
+.PHONY: phase1 bootstrap branding iso image phase2 packages repo manpages check clean help lfs-lab verify
 
 SAX_ROOTFS ?= $(CURDIR)/rootfs
 
@@ -31,6 +32,7 @@ help:
 	@echo "  packages   - Phase 2: build sayanox-* .deb packages (build/30-packages.sh; needs gen2, see SAX_LANG_DIR)"
 	@echo "  repo       - Phase 2: publish to deb.sayanox.org via aptly (build/40-repo.sh; needs SAX_GPG_KEYID)"
 	@echo "  lfs-lab    - Phase 5: LFS learning-lab prerequisite check + plan (build/50-lfs-lab.sh)"
+	@echo "  verify     - Phase 6: host verification (prereqs + local checks; docs/HOST-VERIFICATION.md)"
 	@echo "  manpages   - Regenerate overlay man .gz files from sayanox/man/*.8"
 	@echo "  check      - Validate shell syntax + repository files (build/check.py)"
 	@echo "  clean      - Remove generated build artifacts"
@@ -57,6 +59,9 @@ packages:
 repo:
 	./build/40-repo.sh publish
 
+verify:
+	./build/60-verify.sh run
+
 manpages:
 	@for f in sayanox/man/*.8; do gzip -n -c "$$f" > "overlay/usr/share/man/man8/$$(basename "$$f").gz"; done
 	@echo "OK: man pages regenerated in overlay/usr/share/man/man8/"
@@ -68,6 +73,7 @@ check:
 	@bash -n build/30-packages.sh && echo "OK: build/30-packages.sh"
 	@bash -n build/40-repo.sh && echo "OK: build/40-repo.sh"
 	@bash -n build/50-lfs-lab.sh && echo "OK: build/50-lfs-lab.sh"
+	@bash -n build/60-verify.sh && echo "OK: build/60-verify.sh"
 	@python3 build/check.py
 
 clean:

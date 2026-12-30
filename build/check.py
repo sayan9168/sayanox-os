@@ -91,6 +91,9 @@ REQUIRED = [
     "build/50-lfs-lab.sh",
     "docs/LFS-LAB.md",
     "docs/PHASE5.md",
+    # Phase 6: host verification kit
+    "build/60-verify.sh",
+    "docs/HOST-VERIFICATION.md",
     "editors/vscode/sayanox.tmLanguage.json",
     "editors/vim/syntax/sayanox.vim",
     "packages/repo/aptly.conf",
