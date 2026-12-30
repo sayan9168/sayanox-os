@@ -10,7 +10,7 @@ hold argc = arg_count()
 when argc < 2 {
   show "Sayanox OS CLI (sx)"
   show "Usage: sx <command> [arguments]"
-  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg"
+  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg shell"
   show "Options:  --help  --version"
   hold done_u = exit(2)
 }
@@ -19,7 +19,7 @@ hold cmd = arg(1)
 when string_eq(cmd, "--help") or string_eq(cmd, "-h") {
   show "Sayanox OS CLI (sx)"
   show "Usage: sx <command> [arguments]"
-  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg"
+  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg shell"
   show "Run 'sx <command> --help' for command-specific help."
   hold done_h = exit(0)
 }
@@ -41,9 +41,10 @@ when string_eq(cmd, "tui") { hold known = 1 }
 when string_eq(cmd, "dict") { hold known = 1 }
 when string_eq(cmd, "about") { hold known = 1 }
 when string_eq(cmd, "pkg") { hold known = 1 }
+when string_eq(cmd, "shell") { hold known = 1 }
 when known == 0 {
   show concat("sx: unknown command: ", cmd)
-  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg"
+  show "Commands: fetch welcome install update doctor backup driver dev tui dict about pkg shell"
   hold done_b = exit(2)
 }
 

@@ -18,6 +18,7 @@ sayanox-sxpkg 1.0.0 utils optional "Sayanox OS package manager frontend (/usr/bi
 sayanox-tui 1.0.0 utils optional "Interactive text console (Phase 4)"
 sayanox-dict 1.0.0 utils optional "Offline English-Bengali dictionary (Phase 4)"
 sayanox-about 1.0.0 utils optional "About Sayanox OS (GUI window) (Phase 4)"
+sayanox-shell 1.0.0 utils optional "Sayanox shell (interactive REPL) (Phase 5)"
 linux-image-sayanox 1.0.0 kernel optional "Sayanox OS kernel metapackage (Debian kernel) (Phase 4)"
 
 # Stdlib (shared by all sayanox-* tools)

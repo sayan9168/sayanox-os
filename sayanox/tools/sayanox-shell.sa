@@ -1,0 +1,91 @@
+// sayanox/tools/sayanox-shell.sa -- Sayanox shell (interactive REPL)
+// Installed as: /usr/bin/sayanox-shell (.deb package: sayanox-shell)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Phase 5: first Sayanox-native shell. It is a read-eval-print loop
+// written in Sayanox: builtins (cd, help, exit, clear) are handled
+// natively; every other line runs through /bin/sh in the tracked
+// working directory. bash stays installed and untouched -- this
+// shell is an opt-in layer with a trivial rollback (just stop
+// using it; see docs/PHASE5.md).
+// Exit status: 0 on exit/EOF, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-shell"
+    show "Interactive Sayanox shell: builtins cd, help, clear, exit."
+    show "Any other line runs through /bin/sh in the current directory."
+    show "EOF (end of input) exits cleanly, e.g. piped command files."
+    hold done_h = exit(0)
+  }
+  show concat("sayanox-shell: unknown option: ", arg(1))
+  hold done_u = exit(2)
+}
+
+show "Sayanox shell (sayanox-shell, Phase 5) -- type 'help' for builtins."
+hold cwd = getenv("PWD")
+when len(cwd) == 0 { hold cwd = "/" }
+
+hold running = 1
+hold empties = 0
+while running == 1 {
+  hold prompt = concat("sxsh:", concat(cwd, "> "))
+  hold w = write_out(prompt)
+  hold line = tx_trim(read_line())
+  when len(line) == 0 {
+    hold empties = empties + 1
+    when empties > 9 {
+      show "sayanox-shell: end of input -- bye."
+      hold running = 0
+    }
+  } otherwise {
+    hold empties = 0
+    hold known = 0
+    when string_eq(line, "exit") or string_eq(line, "quit") or string_eq(line, "logout") {
+      hold known = 1
+      show "Bye."
+      hold running = 0
+    }
+    when string_eq(line, "help") {
+      hold known = 1
+      show "Builtins: cd [dir] | help | clear | exit"
+      show "Everything else runs through /bin/sh in the current directory."
+      show "Try: sx fetch, ls, pwd  (Tab completion: use bash for now)"
+    }
+    when string_eq(line, "clear") {
+      hold known = 1
+      hold cc = run_command("clear")
+    }
+    when string_eq(line, "cd") or tx_starts_with(line, "cd ") == 1 {
+      hold known = 1
+      hold target = ""
+      when len(line) > 2 {
+        hold target = tx_trim(tx_slice(line, 3, len(line) - 3))
+      }
+      when len(target) == 0 {
+        hold target = getenv("HOME")
+      }
+      when tx_contains(target, " ") == 1 {
+        show "sayanox-shell: paths with spaces are not supported (v1)"
+      } otherwise {
+        hold resolved = target
+        when tx_starts_with(target, "/") == 0 {
+          hold resolved = concat(cwd, concat("/", target))
+        }
+        when path_kind(resolved) == 2 {
+          hold cwd = resolved
+        } otherwise {
+          show concat("sayanox-shell: cd: no such directory: ", target)
+        }
+      }
+    }
+    when known == 0 {
+      hold cmd = concat("cd ", concat(cwd, concat(" && ", line)))
+      hold st = run_command(cmd)
+      hold d = st
+    }
+  }
+}
