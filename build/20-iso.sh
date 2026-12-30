@@ -200,23 +200,26 @@ EOF
     # The signed core image has linux/initrd/search built in, so
     # define the menuentries here directly.
     cat > "$ISO_DIR/efi-boot-grub.cfg" <<EOF
+serial --unit=0 --speed=115200
+terminal_input serial console
+terminal_output serial console
 set default=0
 set timeout=5
 search --no-floppy --file /live/vmlinuz --set=root
 
 menuentry "Sayanox OS (Live)" {
-  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
-  initrd  (\$root)/live/initrd.img
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
+  initrd     (\$root)/live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, safe graphics)" {
-  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
-  initrd  (\$root)/live/initrd.img
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
+  initrd     (\$root)/live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, text mode)" {
-  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
-  initrd  (\$root)/live/initrd.img
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
+  initrd     (\$root)/live/initrd.img
 }
 EOF
     mcopy -i "$EFI_IMG" "$ISO_DIR/efi-boot-grub.cfg" ::/EFI/BOOT/grub.cfg
