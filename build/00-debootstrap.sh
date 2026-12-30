@@ -100,10 +100,13 @@ cmd_bootstrap() {
   step "Preparing: mmdebstrap $SUITE ($ARCH) -> $ROOTFS_DIR"
   mkdir -p "$ROOTFS_DIR"
 
+  # --mode=root: this script runs under sudo (require_root above).
+  # (mmdebstrap has no "chroot" mode; valid modes are auto, sudo,
+  # root, unshare, fakeroot, fakechroot, chrootless.)
   mmdebstrap \
     --arch="$ARCH" \
     --variant="$VARIANT" \
-    --mode=chroot \
+    --mode=root \
     "$SUITE" "$ROOTFS_DIR" "$MIRROR" \
     "${EXTRA_PKGS[@]}"
 

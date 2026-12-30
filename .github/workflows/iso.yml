@@ -65,14 +65,35 @@ jobs:
       - name: Build .deb packages (so the ISO ships the tools)
         run: SAX_LANG_DIR="$GITHUB_WORKSPACE/sayanox-lang" make packages
 
+      # Each build stage tees its full output to a log file (uploaded
+      # below even on failure) so a failed run can be diagnosed from
+      # the iso-build-logs artifact when job logs are unavailable.
       - name: Bootstrap rootfs (mmdebstrap trixie)
-        run: make bootstrap
+        run: |
+          set -o pipefail
+          make bootstrap 2>&1 | tee bootstrap.log
 
       - name: Branding (kernel, Plasma, live user, Calamares)
-        run: make branding
+        run: |
+          set -o pipefail
+          make branding 2>&1 | tee branding.log
 
       - name: Build the live ISO (squashfs + GRUB)
-        run: make iso
+        run: |
+          set -o pipefail
+          make iso 2>&1 | tee iso-build.log
+
+      - name: Upload build logs (diagnostics)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-build-logs
+          path: |
+            bootstrap.log
+            branding.log
+            iso-build.log
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Verify ISO (checksum + contents)
         run: |
