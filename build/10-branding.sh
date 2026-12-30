@@ -168,6 +168,14 @@ cmd_apply() {
   if chroot "$ROOTFS_DIR" id "$LIVE_USER" >/dev/null 2>&1; then
     step "   user already exists, keeping it"
   else
+    # A minbase rootfs may lack some stock groups (trixie's has no
+    # netdev); useradd fails with exit 6 if a -G group is missing,
+    # so create any absent ones first (groupadd -f is a no-op when
+    # the group already exists).
+    local grp
+    for grp in sudo adm audio video plugdev netdev; do
+      chroot "$ROOTFS_DIR" groupadd -f "$grp" || true
+    done
     chroot "$ROOTFS_DIR" useradd -m -s /bin/bash -G sudo,adm,audio,video,plugdev,netdev -c "Sayanox Live" "$LIVE_USER"
   fi
   printf '%s:%s\n' "$LIVE_USER" "$LIVE_PASSWORD" | chroot "$ROOTFS_DIR" chpasswd
