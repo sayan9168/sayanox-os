@@ -125,10 +125,16 @@ jobs:
           ls -lh sayanox-1.0.0-secureboot.iso*
           sha256sum -c sayanox-1.0.0-secureboot.iso.sha256
           mkdir -p /tmp/sbcheck
+          # The signed shim lives inside the FAT efi.img, not as an
+          # ISO9660 file: extract the image, then copy BOOTX64.EFI
+          # out of it with mtools.
           xorriso -osirrox on -indev sayanox-1.0.0-secureboot.iso \
-            -extract /EFI/BOOT/BOOTX64.EFI /tmp/sbcheck/BOOTX64.EFI >/dev/null
+            -extract /efi.img /tmp/sbcheck/efi.img >/dev/null
+          mdir -i /tmp/sbcheck/efi.img ::/EFI/BOOT
+          mcopy -i /tmp/sbcheck/efi.img ::/EFI/BOOT/BOOTX64.EFI /tmp/sbcheck/BOOTX64.EFI
           test -s /tmp/sbcheck/BOOTX64.EFI && echo "BOOTX64.EFI OK"
-          sbverify --list /tmp/sbcheck/BOOTX64.EFI | tee /tmp/sbcheck/sbverify.txt
+          sbverify --list /tmp/sbcheck/BOOTX64.EFI > /tmp/sbcheck/sbverify.txt 2>&1 || true
+          cat /tmp/sbcheck/sbverify.txt
           grep -qi "microsoft" /tmp/sbcheck/sbverify.txt && echo "Microsoft signature OK"
 
       - name: Boot Secure Boot ISO in QEMU (OVMF, keys enrolled)
@@ -199,11 +205,16 @@ jobs:
                 echo ""
                 echo "===== tail of $f ====="
                 echo '```'
-                tail -c 20000 "$f"
+                tail -c 8000 "$f"
                 echo '```'
               fi
             done
           } > failure-report.md
+          # GitHub issue bodies are capped at 65536 chars; with the
+          # five qemu plain logs the report can exceed that, so
+          # truncate defensively (full logs are in the artifact).
+          head -c 60000 failure-report.md > failure-report-trunc.md
+          mv failure-report-trunc.md failure-report.md
           gh issue create \
             --title "ISO build failure diagnostics (run $GITHUB_RUN_ID)" \
             --body-file failure-report.md
