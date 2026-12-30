@@ -27,6 +27,12 @@ on a GitHub runner and uploads it as a workflow artifact (and
 as a Release asset on `v*` tags / manual dispatch with
 `publish_release`). Sections C–F still run locally/hardware.
 
+First successful CI build: run 52737978947 (2026-12-30) produced
+`sayanox-1.0.0.iso` (1,461,471,232 bytes, sha256-verified in the
+workflow) and published it as the `v1.0.0` Release asset together
+with `sayanox-1.0.0.iso.sha256`. Booting/installing that ISO
+(QEMU or hardware, incl. Secure Boot) remains sections C–F.
+
 ```bash
 make phase1            # bootstrap + branding + iso -> sayanox-1.0.0.iso (+ .sha256)
 sha256sum -c sayanox-1.0.0.iso.sha256
