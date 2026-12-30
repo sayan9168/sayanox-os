@@ -47,6 +47,7 @@
 - [ ] Phase 3 host steps: full install test on Debian 13/QEMU, Secure Boot verification on hardware, website screenshots → `sayanox-0.2.0` milestone
 - [x] Phase 4 code-complete: `sxpkg` package frontend, `sx tui` text console, `sx dict` offline Bengali dictionary, `sx about` first GUI app (Qt6 QML), `linux-image-sayanox` metapackage, Bengali IME/TTS opt-in (`SAX_BENGALI=1`), low-spec profile (`SAX_PROFILE=low`)
 - [ ] Phase 4 host steps: 1.0 hardware verification (install, Secure Boot, GUI on Plasma) → `sayanox-1.0.0` milestone
+- [x] Phase 5 code-complete scaffold: `sx shell` (Sayanox REPL), LFS learning lab (`docs/LFS-LAB.md`, `build/50-lfs-lab.sh`, `make lfs-lab` — never the shipping base), component-replacement matrix with rollback paths (`docs/PHASE5.md`); stays on the 1.0.0 line
 
 ## Roadmap (plan of record, 6 phases)
 
@@ -55,7 +56,7 @@
 - **Phase 2** — Identity layer: `sx` as `.deb` at `/usr/bin/sx` + stdlib at `/usr/lib/sayanox/stdlib`, `.sa` MIME `text/x-sayanox`, editor grammar, man pages, all 7 `sayanox-*` tools in `.sa`, own APT repo (`deb.sayanox.org`, aptly+gpg+`sayanox-archive-keyring`), full visual identity. → `sayanox-0.1-alpha`
 - **Phase 3** — Calamares installer + branding, LUKS, UEFI+Secure Boot (Debian signed shim), website, DistroWatch → `sayanox-0.2`
 - **Phase 4** — Differentiation: `sxpkg`, `linux-image-sayanox`, TUI apps in `.sa`, GTK4/Qt bindings, first GUI app in `.sa`, Bengali-first features (IME/TTS/offline dictionary), low-spec profile → `sayanox-1.0`
-- **Phase 5** (year 2+) — LFS in a VM; replace Debian components one at a time with rollback paths.
+- **Phase 5** (year 2+) — Evolution: LFS learning lab in a VM (never the shipping base); replace Debian components one at a time with rollback paths (`sx shell` first). See `docs/PHASE5.md`.
 
 ## Locked decisions
 
@@ -86,6 +87,8 @@ sayanox-os/
 │   ├── DESIGN.md
 │   ├── MAN_PAGES.md
 │   ├── DISTROWATCH.md      # Phase 3 — DistroWatch submission draft
+│   ├── LFS-LAB.md          # Phase 5 — LFS learning lab (never ships)
+│   ├── PHASE5.md           # Phase 5 — component replacement matrix
 │   └── ROADMAP.md
 ├── build/
 │   ├── 00-debootstrap.sh   # Phase 0 — mmdebstrap rootfs
@@ -119,7 +122,8 @@ sayanox-os/
 │       ├── sxpkg.sa              # Phase 4 — package manager frontend
 │       ├── sayanox-tui.sa        # Phase 4 — text console
 │       ├── sayanox-dict.sa       # Phase 4 — offline dictionary
-│       └── sayanox-about.sa      # Phase 4 — GUI About window
+│       ├── sayanox-about.sa      # Phase 4 — GUI About window
+│       └── sayanox-shell.sa      # Phase 5 — Sayanox shell REPL
 ├── installer/              # Phase 3 — Calamares installer + branding
 │   ├── README.md
 │   ├── sayanox-installer.desktop   # live-session autostart (live media only)

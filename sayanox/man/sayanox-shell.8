@@ -1,0 +1,54 @@
+.TH SAYANOX-SHELL 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-shell \- Sayanox shell (interactive REPL)
+.SH SYNOPSIS
+.B sayanox-shell
+.SH DESCRIPTION
+.B sayanox-shell
+is the first Sayanox-native shell (Phase 5). It is a
+read-eval-print loop written in the Sayanox language:
+.TP
+.B cd\fR [dir]
+Change the tracked working directory (absolute or relative;
+no argument goes home). The default shell prompt shows it.
+.TP
+.B help
+List the builtins.
+.TP
+.B clear
+Clear the terminal.
+.TP
+.B exit\fR, \fBquit\fR, \fBlogout\fR
+Leave the shell.
+.PP
+Every other line runs through
+.BR sh (1)
+in the current directory, so pipes, redirection and all regular
+system commands work exactly as in any POSIX shell. End of input
+(EOF) exits cleanly, so command files can be piped in.
+.PP
+bash remains installed and untouched: sayanox-shell is an
+opt-in layer (component replacement with rollback, see
+.IR docs/PHASE5.md
+in the source tree). There is no tab completion yet.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Exit command or end of input reached.
+.TP
+.B 2
+Usage error (unknown option).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-tui (8),
+.BR sh (1),
+.BR bash (1)
+.SH VERSION
+Sayanox OS 1.0.0 (Phase 5). Written in Sayanox (.sa).

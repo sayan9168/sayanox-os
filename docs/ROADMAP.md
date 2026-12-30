@@ -61,10 +61,13 @@ the debs, aptly publish (domain + signing key).
 [ ] Host verification: 1.0 on hardware (install, Secure Boot, GUI session)
 [ ] Milestone: sayanox-1.0.0 (pending host verification; packages versioned 1.0.0)
 
-## Phase 5 (Year 2+) — Evolution
+## Phase 5 (Year 2+) — Evolution (code-complete scaffold)
 
-[ ] LFS VM learning project (not a shipping base)
-[ ] Replace Debian components one at a time (init, shell, coreutils, package manager) with rollback paths
+[x] LFS VM learning project scaffold (docs/LFS-LAB.md, build/50-lfs-lab.sh check/plan, make lfs-lab) — learning only, never the shipping base; the actual LFS build is manual in a VM per the current book
+[x] Component replacement matrix + rollback rules (docs/PHASE5.md)
+[x] Shell: sayanox-shell REPL (`sx shell`) — native cd/help/clear/exit, /bin/sh passthrough; bash untouched (rollback = stop using it)
+[ ] Init/coreutils/kernel: native services and tools only (systemd/coreutils/Debian kernel retained; kernel flavor after community discussion)
+[ ] Package manager: sxpkg frontend (Phase 4); dpkg backend locked by the .deb decision
 
 ---
 

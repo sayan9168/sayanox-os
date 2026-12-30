@@ -1,4 +1,4 @@
-# sayanox/ — Sayanox language tools (Phases 2-4)
+# sayanox/ — Sayanox language tools (Phases 2-5)
 
 This directory holds the `sayanox-*` system tools written in the
 Sayanox language (`.sa`). Per the project's locked decisions:
@@ -28,6 +28,7 @@ Sayanox language (`.sa`). Per the project's locked decisions:
 | `sayanox-tui`      | Interactive text console (Phase 4) | `tools/sayanox-tui.sa`   |
 | `sayanox-dict`     | Offline English-Bengali dictionary (Phase 4) | `tools/sayanox-dict.sa` |
 | `sayanox-about`    | About Sayanox OS GUI window (Phase 4) | `tools/sayanox-about.sa` |
+| `sayanox-shell`    | Sayanox shell REPL (Phase 5) | `tools/sayanox-shell.sa` |
 
 ## Stdlib (`stdlib/`)
 
@@ -41,7 +42,7 @@ explicit `tx_`/`pr_`/`si_` prefixes (the language module contract):
 
 ## Man pages (`man/`)
 
-Section-8 sources `*.8` for `sx`, `sxpkg` and all eleven `sayanox-*` tools. Run
+Section-8 sources `*.8` for `sx`, `sxpkg` and all twelve `sayanox-*` tools. Run
 `make manpages` to regenerate `overlay/usr/share/man/man8/*.gz`
 (see `docs/MAN_PAGES.md`).
 

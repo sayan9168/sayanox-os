@@ -1,7 +1,7 @@
 # Man Pages (Phase 2–3)
 
 Section 8 (system administration) man pages for `sx`, `sxpkg` and
-all eleven `sayanox-*` tools. Sources live in `sayanox/man/*.8`; the generated
+all twelve `sayanox-*` tools. Sources live in `sayanox/man/*.8`; the generated
 `.gz` files ship in `overlay/usr/share/man/man8/` and inside each
 tool's `.deb`. Regenerate with `make manpages` — `make check`
 fails when a generated page is missing or stale.
@@ -21,6 +21,7 @@ fails when a generated page is missing or stale.
 | sayanox-tui(8)     | Interactive text console (Phase 4) | `sayanox/man/sayanox-tui.8` |
 | sayanox-dict(8)    | Offline English-Bengali dictionary (Phase 4) | `sayanox/man/sayanox-dict.8` |
 | sayanox-about(8)   | About Sayanox OS GUI window (Phase 4) | `sayanox/man/sayanox-about.8` |
+| sayanox-shell(8)   | Sayanox shell REPL (Phase 5) | `sayanox/man/sayanox-shell.8` |
 
 Each man page documents:
 - NAME — one-line description

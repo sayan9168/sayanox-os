@@ -10,12 +10,13 @@
 #   make phase2      # Phase 2 — validate + build the sayanox-* .deb packages
 #   make packages    # Phase 2 — gen2-compile the .sa tools -> build/packages/*.deb
 #   make repo        # Phase 2 — publish packages to deb.sayanox.org (aptly, needs SAX_GPG_KEYID)
+#   make lfs-lab     # Phase 5 — LFS learning-lab host check + plan (never ships)
 #   make manpages    # Regenerate overlay man .gz files from sayanox/man/*.8
 #   make check       # Validate scripts + repository files (no root needed)
 #   make clean       # Remove generated build artifacts
 #
 
-.PHONY: phase1 bootstrap branding iso image phase2 packages repo manpages check clean help
+.PHONY: phase1 bootstrap branding iso image phase2 packages repo manpages check clean help lfs-lab
 
 SAX_ROOTFS ?= $(CURDIR)/rootfs
 
@@ -29,6 +30,7 @@ help:
 	@echo "  phase2     - Phase 2 end to end: check + packages"
 	@echo "  packages   - Phase 2: build sayanox-* .deb packages (build/30-packages.sh; needs gen2, see SAX_LANG_DIR)"
 	@echo "  repo       - Phase 2: publish to deb.sayanox.org via aptly (build/40-repo.sh; needs SAX_GPG_KEYID)"
+	@echo "  lfs-lab    - Phase 5: LFS learning-lab prerequisite check + plan (build/50-lfs-lab.sh)"
 	@echo "  manpages   - Regenerate overlay man .gz files from sayanox/man/*.8"
 	@echo "  check      - Validate shell syntax + repository files (build/check.py)"
 	@echo "  clean      - Remove generated build artifacts"
@@ -65,6 +67,7 @@ check:
 	@bash -n build/20-iso.sh && echo "OK: build/20-iso.sh"
 	@bash -n build/30-packages.sh && echo "OK: build/30-packages.sh"
 	@bash -n build/40-repo.sh && echo "OK: build/40-repo.sh"
+	@bash -n build/50-lfs-lab.sh && echo "OK: build/50-lfs-lab.sh"
 	@python3 build/check.py
 
 clean:
