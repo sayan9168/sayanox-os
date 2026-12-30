@@ -204,6 +204,21 @@ $LIVE_USER ALL=(ALL) NOPASSWD: ALL
 EOF
   chmod 0440 "$ROOTFS_DIR/etc/sudoers.d/sayanox-live"
 
+  # Sayanox cursor + sound defaults for the live user (the overlay
+  # /etc/skel copies give the same defaults to users created later,
+  # e.g. by the Calamares installer).
+  mkdir -p "$ROOTFS_DIR/home/$LIVE_USER/.config"
+  cat > "$ROOTFS_DIR/home/$LIVE_USER/.config/kcminputrc" <<EOF
+[Mouse]
+cursorTheme=SayanoxCursors
+cursorSize=48
+EOF
+  cat > "$ROOTFS_DIR/home/$LIVE_USER/.config/kdeglobals" <<EOF
+[General]
+SoundThemeName=sayanox
+EOF
+  chroot "$ROOTFS_DIR" chown -R "$LIVE_USER:$LIVE_USER" "home/$LIVE_USER/.config"
+
   step "5. GRUB theme + wallpaper (boot/grub/themes/sayanox)"
   mkdir -p "$ROOTFS_DIR/boot/grub/themes/sayanox"
   if [ -f "$BRANDING_DIR/sayanox-wallpaper.png" ]; then

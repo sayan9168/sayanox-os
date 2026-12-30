@@ -30,8 +30,15 @@ as a Release asset on `v*` tags / manual dispatch with
 First successful CI build: run 52737978947 (2026-12-30) produced
 `sayanox-1.0.0.iso` (1,461,471,232 bytes, sha256-verified in the
 workflow) and published it as the `v1.0.0` Release asset together
-with `sayanox-1.0.0.iso.sha256`. Booting/installing that ISO
-(QEMU or hardware, incl. Secure Boot) remains sections C–F.
+with `sayanox-1.0.0.iso.sha256`. The post-1.1 rebuild (run
+52775319760) refreshed the Release assets (1,461,508,096 bytes)
+including the `sx wiki/notes/calc` tools and passed the QEMU
+direct-kernel boot smoke test. Automated boot coverage now lives
+in `build/70-qemu-smoke.sh`, driven by the Build ISO workflow:
+direct, safe-graphics and text-mode kernel boots, the BIOS and
+UEFI GRUB firmware paths, and a Secure Boot ISO variant booted
+under OVMF with enrolled keys. Installing that ISO (Calamares,
+LUKS) and its on-hardware boot remain sections D–F.
 
 ```bash
 make phase1            # bootstrap + branding + iso -> sayanox-1.0.0.iso (+ .sha256)
@@ -53,8 +60,15 @@ sha256sum -c sayanox-1.0.0.iso.sha256
 
 ## C. QEMU boot tests
 
+Automated in CI by `build/70-qemu-smoke.sh` (Build ISO workflow);
+run the same script locally against a built ISO:
+
 ```bash
-qemu-system-x86_64 -cdrom sayanox-1.0.0.iso -m 2048            # BIOS boot
+./build/70-qemu-smoke.sh bios       sayanox-1.0.0.iso qemu-logs
+./build/70-qemu-smoke.sh uefi       sayanox-1.0.0.iso qemu-logs
+./build/70-qemu-smoke.sh safe       sayanox-1.0.0.iso qemu-logs
+./build/70-qemu-smoke.sh text       sayanox-1.0.0.iso qemu-logs
+qemu-system-x86_64 -cdrom sayanox-1.0.0.iso -m 2048            # manual BIOS boot
 # UEFI: use OVMF firmware (OVMF_CODE.fd / OVMF_VARS.fd) via your
 # hypervisor UI or qemu -machine q35 with pflash drives.
 ```

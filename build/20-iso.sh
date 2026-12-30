@@ -131,17 +131,17 @@ export theme
 
 menuentry "Sayanox OS (Live)" {
   set gfxpayload=keep
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, safe graphics)" {
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, text mode)" {
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 EOF

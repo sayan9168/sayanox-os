@@ -74,6 +74,7 @@ check:
 	@bash -n build/40-repo.sh && echo "OK: build/40-repo.sh"
 	@bash -n build/50-lfs-lab.sh && echo "OK: build/50-lfs-lab.sh"
 	@bash -n build/60-verify.sh && echo "OK: build/60-verify.sh"
+	@bash -n build/70-qemu-smoke.sh && echo "OK: build/70-qemu-smoke.sh"
 	@python3 build/check.py
 
 clean:

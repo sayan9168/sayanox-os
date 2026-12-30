@@ -1,0 +1,7 @@
+# Sayanox OS cursor theme (Phase 2 identity layer, completed)
+# Xcursor theme: custom Sayanox cursors in cursors/, everything else
+# falls back to Breeze (KDE Plasma 6 default on Debian trixie).
+[Icon Theme]
+Name=SayanoxCursors
+Comment=Sayanox OS cursor theme
+Inherits=breeze,Adwaita,default

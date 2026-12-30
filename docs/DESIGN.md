@@ -79,7 +79,7 @@ Only `.deb` packages; never forks Debian repos.
 - **Packages**: `build/30-packages.sh` builds one .deb per tool (`/usr/bin/<tool>` binary + `/usr/lib/sayanox/tools/<tool>.sa` source + man page), plus `sayanox-sx` (the dispatcher, depends on all tools) and `sayanox-stdlib`. The `.deb`-only and `ID_LIKE=debian` constraints are unchanged.
 - **APT repository**: `build/40-repo.sh` + `packages/repo/aptly.conf` publish `deb.sayanox.org` (aptly + gpg). The overlay ships the sources entry disabled until publishing; the `sayanox-archive-keyring` package installs the signing key (see `packages/keyring/README.md` — key generation is a maintainer secret step).
 - **Editors**: VS Code TextMate grammar vendored from `sayan9168/sayanox` (`grammars/`) plus a Vim syntax file (`editors/`); the `.sa` MIME type already shipped in Phase 1.
-- **Plasma identity**: colorscheme (`Sayanox.colors`), wallpaper package and icon theme in the overlay (palette matches Plymouth/GRUB/SDDM). Cursor theme and sounds remain pending.
+- **Plasma identity**: colorscheme (`Sayanox.colors`), wallpaper package and icon theme in the overlay (palette matches Plymouth/GRUB/SDDM). Cursor theme (`SayanoxCursors`, Xcursor images in `overlay/usr/share/icons/sayanox-cursors/`) and sound theme (`sayanox`, freedesktop WAV cues in `overlay/usr/share/sounds/sayanox/`) ship in the overlay and are seeded for new users via `/etc/skel` (`kcminputrc`/`kdeglobals`); the live user gets the same defaults from `build/10-branding.sh`.
 
 ## 10. Installer, Secure Boot and Developer Toggle (Phase 3)
 

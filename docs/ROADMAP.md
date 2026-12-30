@@ -38,7 +38,7 @@ the debs, aptly publish (domain + signing key).
 [x] .sa MIME type (text/x-sayanox), editor grammar, man pages (8)
 [x] 7 sayanox-* tools in .sa (fetch, welcome, install, update, doctor, backup, driver)
 [x] Own APT repo scaffold (deb.sayanox.org, aptly + gpg, sayanox-archive-keyring) — build/40-repo.sh; publish pending domain/key
-[x] Plasma global theme, wallpaper, icons (cursor + sounds pending)
+[x] Plasma global theme, wallpaper, icons, cursor theme (SayanoxCursors) + sound theme (sayanox) — overlay + /etc/skel defaults; live user seeded by build/10-branding.sh
 [x] Milestone: sayanox-0.1-alpha (packages versioned 0.1.0-alpha)
 
 ## Phase 3 (Months 2–4) — Installer + Security (code-complete)
