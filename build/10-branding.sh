@@ -61,6 +61,7 @@ LIVE_PASSWORD="${SAX_LIVE_PASSWORD:-$LIVE_USER}"
 # produced by build/20-iso.sh actually bootable as a live system.
 PHASE1_PKGS=(
   linux-image-amd64
+  linux-headers-amd64
   live-boot
   live-config
   sudo
