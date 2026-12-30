@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: iso-build
@@ -94,6 +95,32 @@ jobs:
             iso-build.log
           retention-days: 30
           if-no-files-found: ignore
+
+      # Post the tails of the stage logs as an issue body so a failed
+      # run can be diagnosed through the GitHub API even when job-log
+      # storage is unreachable. Close the issue once the fix lands.
+      - name: Report failure logs as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "ISO workflow run $GITHUB_RUN_ID failed."
+            echo "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Commit: $GITHUB_SHA"
+            for f in bootstrap.log branding.log iso-build.log; do
+              if [ -f "$f" ]; then
+                echo ""
+                echo "===== tail of $f ====="
+                echo '```'
+                tail -c 20000 "$f"
+                echo '```'
+              fi
+            done
+          } > failure-report.md
+          gh issue create \
+            --title "ISO build failure diagnostics (run $GITHUB_RUN_ID)" \
+            --body-file failure-report.md
 
       - name: Verify ISO (checksum + contents)
         run: |
