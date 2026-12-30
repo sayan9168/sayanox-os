@@ -113,7 +113,21 @@ Only `.deb` packages; never forks Debian repos.
 - `sayanox-0.2` — Phase 3 (Calamares, UEFI + Secure Boot)
 - `sayanox-1.0` — Phase 4 (sxpkg, `.sa` GUI app, Bengali-first features)
 
-## 14. Constraints (hard, from roadmap)
+## 14. Release verification (Phase 6)
+
+Phases 0–5 are code-complete; the 1.0.0 release is gated on host
+verification. `build/60-verify.sh` (`make verify`) checks host
+prerequisites (Debian 13, ISO/QEMU tooling, gen2, Secure Boot
+chain) and runs the local validations (`make check`, package
+check). The manual gate — ISO build, QEMU BIOS/UEFI boot,
+Calamares install incl. LUKS, Secure Boot on hardware, and the
+installed-system smoke test — is checklist `docs/HOST-VERIFICATION.md`
+with a per-attempt sign-off table. Release rule: sections B–F
+pass on the tagged commit before announcing `sayanox-1.0.0`;
+repo publishing (domain + maintainer GPG key) and the
+DistroWatch submission follow immediately after.
+
+## 15. Constraints (hard, from roadmap)
 
 - Do not fork Debian repos.
 - Do not ship x86_64 and arm64 together.

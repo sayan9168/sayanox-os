@@ -69,6 +69,13 @@ the debs, aptly publish (domain + signing key).
 [ ] Init/coreutils/kernel: native services and tools only (systemd/coreutils/Debian kernel retained; kernel flavor after community discussion)
 [ ] Package manager: sxpkg frontend (Phase 4); dpkg backend locked by the .deb decision
 
+## Phase 6 — Release verification (1.0.0 gate)
+
+[x] Host verification kit: build/60-verify.sh (check/run, make verify) + docs/HOST-VERIFICATION.md checklist (ISO build, QEMU BIOS/UEFI, Calamares install + LUKS, Secure Boot, installed-system smoke, repo publish, website/DistroWatch) with sign-off table
+[ ] Execute on a Debian 13 host + hardware (sections B–F must pass on the tagged commit)
+[ ] Publish deb.sayanox.org (domain + GPG key) and enable GitHub Pages
+[ ] Milestone: sayanox-1.0.0 release
+
 ---
 
 ## Hard Constraints
