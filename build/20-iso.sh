@@ -218,6 +218,15 @@ menuentry "Sayanox OS (Live, text mode)" {
 }
 EOF
     mcopy -i "$EFI_IMG" "$ISO_DIR/efi-boot-grub.cfg" ::/EFI/BOOT/grub.cfg
+    # Also place the EFI tree in the ISO9660 filesystem itself: the
+    # signed GRUB looks for grub.cfg under its prefix on the CD
+    # (/EFI/BOOT/grub.cfg), not inside efi.img -- without it GRUB
+    # drops to an interactive prompt (CI runs 52799245880 /
+    # 52809903629; xorriso warns "no directory /EFI/BOOT").
+    mkdir -p "$ISO_DIR/EFI/BOOT"
+    cp "$SHIM" "$ISO_DIR/EFI/BOOT/BOOTX64.EFI"
+    cp "$SGRUB" "$ISO_DIR/EFI/BOOT/grubx64.efi"
+    cp "$ISO_DIR/efi-boot-grub.cfg" "$ISO_DIR/EFI/BOOT/grub.cfg"
     rm -f "$ISO_DIR/efi-boot-grub.cfg"
 
     # 3. Rebuild the ISO: BIOS El Torito + signed EFI alternative boot.
