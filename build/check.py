@@ -112,6 +112,7 @@ REQUIRED = [
     "website/index.html",
     "website/logo.svg",
     ".github/workflows/pages.yml",
+    ".github/workflows/iso.yml",
     "docs/DISTROWATCH.md",
 ]
 

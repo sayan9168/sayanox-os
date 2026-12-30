@@ -142,6 +142,7 @@ sayanox-os/
 │   └── logo.svg
 ├── .github/workflows/ci.yml    # CI: checks + gen2 build + smoke test
 ├── .github/workflows/pages.yml # CI: deploy website/ to GitHub Pages
+├── .github/workflows/iso.yml   # CI: build + upload sayanox-1.0.0.iso
 ├── Makefile                    # Build orchestrator
 ├── .gitignore                  # Build artifacts excluded
 ├── LICENSE                     # MIT

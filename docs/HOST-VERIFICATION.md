@@ -21,6 +21,12 @@ attempt: date, tester, commit, ISO sha256).
 
 ## B. Build the ISO
 
+On the host, or let CI do it: the **Build ISO** workflow
+(`.github/workflows/iso.yml`) builds gen2 + packages + the ISO
+on a GitHub runner and uploads it as a workflow artifact (and
+as a Release asset on `v*` tags / manual dispatch with
+`publish_release`). Sections C–F still run locally/hardware.
+
 ```bash
 make phase1            # bootstrap + branding + iso -> sayanox-1.0.0.iso (+ .sha256)
 sha256sum -c sayanox-1.0.0.iso.sha256
