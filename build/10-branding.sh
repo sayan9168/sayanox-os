@@ -131,6 +131,23 @@ cmd_apply() {
     return 1
   fi
 
+  # Bind-mount the virtual filesystems for the chrooted apt/dpkg
+  # operations below: maintainer scripts routinely need /proc (and
+  # /sys, /dev); a bare chroot makes them fail. Cleaned up on EXIT.
+  step "Mounting /proc, /sys, /dev into the rootfs for chroot operations"
+  mkdir -p "$ROOTFS_DIR/proc" "$ROOTFS_DIR/sys" "$ROOTFS_DIR/dev/pts"
+  mount --bind /proc "$ROOTFS_DIR/proc"
+  mount --bind /sys "$ROOTFS_DIR/sys"
+  mount --bind /dev "$ROOTFS_DIR/dev"
+  mount -t devpts devpts "$ROOTFS_DIR/dev/pts" 2>/dev/null || true
+  cleanup_mounts() {
+    umount "$ROOTFS_DIR/dev/pts" 2>/dev/null || true
+    umount "$ROOTFS_DIR/dev" 2>/dev/null || true
+    umount "$ROOTFS_DIR/sys" 2>/dev/null || true
+    umount "$ROOTFS_DIR/proc" 2>/dev/null || true
+  }
+  trap cleanup_mounts EXIT
+
   step "1. Copy overlay files to rootfs ($OVERLAY_DIR -> $ROOTFS_DIR)"
   cp -a "$OVERLAY_DIR/." "$ROOTFS_DIR/"
 
@@ -271,6 +288,8 @@ EOF
   step "Branding complete: $ROOTFS_DIR"
   echo "   Live user: $LIVE_USER / password: $LIVE_PASSWORD (autologin on by default with SAX_DESKTOP=plasma)"
   echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-1.0.0.iso)"
+  cleanup_mounts
+  trap - EXIT
 }
 
 usage() {
