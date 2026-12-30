@@ -1,0 +1,56 @@
+.TH SAYANOX-CALC 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-calc \- arithmetic expression calculator
+.SH SYNOPSIS
+.B sayanox-calc
+.IR expr...
+.SH DESCRIPTION
+.B sayanox-calc
+evaluates an arithmetic expression. All arguments are joined
+with spaces, so both quoted and unquoted forms work:
+.PP
+.B sayanox-calc "2+3*4"
+.br
+.B sayanox-calc 2 + 3 \* 4
+.PP
+Supported operators: addition (+), subtraction (-),
+multiplication (*), division (/), modulo (%), parentheses, and
+unary plus/minus. Numbers may be integers or decimals (\fB3.5\fR).
+Standard precedence applies: * / % bind tighter than + -, and
+parentheses group as usual. Modulo follows fmod semantics
+(the result takes the sign of the dividend), so the result of
+.B 7.5 % 2
+is 1.5. Division and modulo by zero are errors.
+.PP
+The result is printed with up to six fractional digits
+(truncated, not rounded); trailing zeros (and a trailing
+decimal point) are trimmed, so
+.B 4/2
+prints \fB2\fR,
+.B 1/3
+prints \fB0.333333\fR and
+.B 2/3
+prints \fB0.666666\fR. Integer results are printed in full,
+however large.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Expression evaluated; result printed.
+.TP
+.B 1
+Evaluation error (syntax error, division by zero, ...).
+.TP
+.B 2
+Usage error (no expression given).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-tui (8)
+.SH VERSION
+Sayanox OS 1.0.0. Written in Sayanox (.sa).

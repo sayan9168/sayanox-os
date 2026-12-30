@@ -31,6 +31,15 @@ sx \- Sayanox OS command-line entrypoint
 .B sx dict
 .IR word
 .br
+.B sx wiki
+.IR topic
+.br
+.B sx notes
+.IR "add <title>|list|read <n>|search <word>|del <n>"
+.br
+.B sx calc
+.IR expr
+.br
 .B sx about
 .br
 .B sx pkg
@@ -95,6 +104,21 @@ Offline English-Bengali dictionary lookup.
 Runs
 .BR sayanox-dict (8).
 .TP
+.B wiki
+Offline Bengali-first mini-encyclopedia article lookup.
+Runs
+.BR sayanox-wiki (8).
+.TP
+.B notes
+Simple offline personal notes (add/list/read/search/del).
+Runs
+.BR sayanox-notes (8).
+.TP
+.B calc
+Arithmetic expression calculator.
+Runs
+.BR sayanox-calc (8).
+.TP
 .B about
 Graphical About window (Qt6 QML).
 Runs
@@ -145,8 +169,11 @@ Shared Sayanox standard library used by the tools.
 .BR sayanox-dev (8),
 .BR sayanox-tui (8),
 .BR sayanox-dict (8),
+.BR sayanox-wiki (8),
+.BR sayanox-notes (8),
+.BR sayanox-calc (8),
 .BR sayanox-about (8),
 .BR sxpkg (8),
 .BR sayanox-shell (8)
 .SH VERSION
-Sayanox OS 1.0.0 (Phase 5 shell added).
+Sayanox OS 1.0.0 (wiki, notes, calc added).

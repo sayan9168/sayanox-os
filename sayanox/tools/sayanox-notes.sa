@@ -1,0 +1,211 @@
+// sayanox/tools/sayanox-notes.sa -- simple offline personal notes
+// Installed as: /usr/bin/sayanox-notes (.deb package: sayanox-notes)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Notes are plain text files in $HOME/.sayanox/notes/<n>.txt:
+// first line is the title, following lines are the body.
+// Writing goes through printf with single-quoted (escaped) lines;
+// paths are built only from a validated $HOME and a numeric id, so
+// no shell metacharacter can reach the command string.
+// Exit status: 0 = ok, 1 = not found / io error, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+
+make nt_digits(s: str) -> num {
+  hold n = len(s)
+  hold ok = 1
+  when n == 0 { hold ok = 0 }
+  when n > 6 { hold ok = 0 }
+  hold i = 0
+  while i < n {
+    when tx_is_digit(s[i]) == 0 { hold ok = 0 }
+    hold i = i + 1
+  }
+  give ok
+}
+
+// Escape a line for single-quoting in a shell command: ' becomes '\''.
+make nt_sq(s: str) -> str {
+  hold out = ""
+  hold i = 0
+  while i < len(s) {
+    hold b = s[i]
+    when b == 39 {
+      hold out = concat(out, "'\\''")
+    } otherwise {
+      hold out = concat(out, chr(b))
+    }
+    hold i = i + 1
+  }
+  give out
+}
+
+make nt_title_of(content: str) -> str {
+  hold idx = tx_index_of(content, 10)
+  hold out = content
+  when idx >= 0 {
+    hold out = tx_slice(content, 0, idx)
+  }
+  give tx_trim(out)
+}
+
+// Join argv[from..] with single spaces (titles/words may be multi-word).
+make nt_join_from(from: num) -> str {
+  hold out = ""
+  hold i = from
+  while i < arg_count() {
+    when len(out) > 0 { hold out = concat(out, " ") }
+    hold out = concat(out, arg(i))
+    hold i = i + 1
+  }
+  give out
+}
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-notes add <title> | list | read <n> | search <word> | del <n>"
+    show "Offline notes in ~/.sayanox/notes (plain text files)."
+    show "  add <title>    New note; body is read until a blank line"
+    show "  list           Numbered titles"
+    show "  read <n>       Print note n"
+    show "  search <word>  Notes containing word"
+    show "  del <n>        Delete note n"
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-notes add <title> | list | read <n> | search <word> | del <n>"
+  hold done_u = exit(2)
+}
+
+// Notes directory: validated $HOME, else /tmp (never an unchecked path).
+hold home = getenv("HOME")
+when len(home) == 0 or tx_path_ok(home) == 0 {
+  hold home = "/tmp"
+}
+hold notes_dir = concat(concat(home, "/.sayanox"), "/notes")
+hold mkst = run_command(concat("mkdir -p ", notes_dir))
+
+hold action = arg(1)
+hold known = 1
+when string_eq(action, "add") {
+  hold title = nt_join_from(2)
+  when len(title) == 0 {
+    show "sayanox-notes: add needs a title: sayanox-notes add <title>"
+    hold done_t = exit(2)
+  }
+  // Next free number.
+  hold n = 1
+  hold taken = path_kind(concat(concat(notes_dir, "/"), concat(numstr(n), ".txt")))
+  while taken == 1 and n < 999 {
+    hold n = n + 1
+    hold taken = path_kind(concat(concat(notes_dir, "/"), concat(numstr(n), ".txt")))
+  }
+  // Read body lines until a blank line or EOF (cap 100 lines).
+  show concat("Note ", concat(numstr(n), concat(": ", title)))
+  show "Type the body; empty line finishes."
+  hold body = ""
+  hold lines = 0
+  hold reading = 1
+  while reading == 1 and lines < 100 {
+    hold w = write_out("> ")
+    hold ln = read_line()
+    when len(ln) == 0 {
+      hold reading = 0
+    } otherwise {
+      hold body = concat(body, concat(ln, "\n"))
+      hold lines = lines + 1
+    }
+  }
+  // Compose: printf '%s\n' '<title>' '<body lines...>' > <file>
+  // Body is one string with embedded newlines; split it back into
+  // lines so every line is individually quoted.
+  hold path = concat(concat(notes_dir, "/"), concat(numstr(n), ".txt"))
+  hold cmd = concat("printf '%s\\n' '", nt_sq(title))
+  hold cmd = concat(cmd, "'")
+  hold rest = body
+  hold saving = 1
+  while saving == 1 and len(rest) > 0 {
+    hold idx = tx_index_of(rest, 10)
+    hold one = rest
+    when idx >= 0 {
+      hold one = tx_slice(rest, 0, idx)
+      hold rest = tx_slice(rest, idx + 1, len(rest) - idx - 1)
+    } otherwise {
+      hold rest = ""
+    }
+    hold cmd = concat(cmd, concat(" '", concat(nt_sq(one), "'")))
+    when idx < 0 { hold saving = 0 }
+    when len(rest) == 0 { hold saving = 0 }
+  }
+  hold cmd = concat(cmd, concat(" > ", path))
+  hold st = run_command(cmd)
+  when st != 0 {
+    show "sayanox-notes: failed to save the note."
+    hold done_w = exit(1)
+  }
+  show concat("Saved note ", numstr(n))
+}
+when string_eq(action, "list") or string_eq(action, "search") {
+  hold word = ""
+  when string_eq(action, "search") {
+    hold word = nt_join_from(2)
+    when len(word) == 0 {
+      show "Usage: sayanox-notes search <word>"
+      hold done_sw = exit(2)
+    }
+  }
+  hold shown_any = 0
+  hold n2 = 1
+  while n2 < 1000 {
+    hold p2 = concat(concat(notes_dir, "/"), concat(numstr(n2), ".txt"))
+    when path_kind(p2) == 1 {
+      hold c2 = read_file(p2)
+      when string_eq(action, "list") or tx_contains(c2, word) == 1 {
+        show concat(concat(numstr(n2), ". "), nt_title_of(c2))
+        hold shown_any = 1
+      }
+    }
+    hold n2 = n2 + 1
+  }
+  when shown_any == 0 {
+    when string_eq(action, "list") {
+      show "sayanox-notes: no notes yet. Create one: sayanox-notes add <title>"
+    } otherwise {
+      show concat("sayanox-notes: nothing matching: ", word)
+    }
+  }
+}
+when string_eq(action, "read") {
+  when argc < 3 or nt_digits(arg(2)) == 0 {
+    show "Usage: sayanox-notes read <number>"
+    hold done_r = exit(2)
+  }
+  hold path = concat(concat(notes_dir, "/"), concat(arg(2), ".txt"))
+  when path_kind(path) != 1 {
+    show concat("sayanox-notes: no such note: ", arg(2))
+    hold done_rn = exit(1)
+  }
+  show read_file(path)
+}
+when string_eq(action, "del") {
+  when argc < 3 or nt_digits(arg(2)) == 0 {
+    show "Usage: sayanox-notes del <number>"
+    hold done_d = exit(2)
+  }
+  hold path = concat(concat(notes_dir, "/"), concat(arg(2), ".txt"))
+  when path_kind(path) != 1 {
+    show concat("sayanox-notes: no such note: ", arg(2))
+    hold done_dn = exit(1)
+  }
+  hold rmst = run_command(concat("rm -f -- ", path))
+  show concat("Deleted note ", arg(2))
+}
+when string_eq(action, "add") or string_eq(action, "list") or string_eq(action, "search") or string_eq(action, "read") or string_eq(action, "del") {
+  hold known2 = 1
+} otherwise {
+  show concat("sayanox-notes: unknown command: ", action)
+  show "Usage: sayanox-notes add <title> | list | read <n> | search <word> | del <n>"
+  hold done_b = exit(2)
+}
+hold fin = exit(0)

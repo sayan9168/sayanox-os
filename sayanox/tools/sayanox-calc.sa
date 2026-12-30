@@ -1,0 +1,288 @@
+// sayanox/tools/sayanox-calc.sa -- arithmetic expression calculator
+// Installed as: /usr/bin/sayanox-calc (.deb package: sayanox-calc)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Recursive-descent evaluator: expr -> term -> factor -> primary,
+// with + - (binary and unary), * / %, parentheses and decimals.
+// Parser state (position, error) lives in a two-element list that
+// the cl_* functions mutate in place (gen2 cannot see top-level
+// variables from inside functions). All arguments are joined, so
+// quoted and unquoted forms both work. Via sx, arguments are
+// validated (calc charset) and single-quoted by the dispatcher.
+// Note: Sayanox % truncates its operands to integers, so the
+// modulo here is the fmod-style a - trunc(a/b)*b (sign of a).
+// Exit status: 0 = ok, 1 = eval error, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+
+// Truncate toward zero. (x % 1 cannot do this: Sayanox % casts
+// its operands to integers first.) Binary decomposition: find
+// the largest power of two <= |x|, then greedily subtract.
+// Exact for |x| < 2^53, which covers every practical input.
+make cl_trunc(x: num) -> num {
+  hold neg = 0
+  hold a = x
+  when a < 0 {
+    hold neg = 1
+    hold a = 0 - a
+  }
+  hold p = 1
+  hold guard = 0
+  while p * 2 <= a and guard < 1200 {
+    hold p = p * 2
+    hold guard = guard + 1
+  }
+  hold r = 0
+  hold going = 1
+  while going == 1 {
+    when r + p <= a { hold r = r + p }
+    when p == 1 {
+      hold going = 0
+    } otherwise {
+      hold p = p / 2
+    }
+  }
+  when neg == 1 { hold r = 0 - r }
+  give r
+}
+
+make cl_mod(a: num, b: num) -> num {
+  give a - cl_trunc(a / b) * b
+}
+
+// Non-negative integral value -> decimal string (numstr would
+// switch to scientific notation at 1e6, unusable for printing).
+make cl_intstr(ip: num) -> str {
+  hold out = ""
+  hold v = ip
+  when v == 0 { hold out = "0" }
+  while v > 0 {
+    hold d = v % 10
+    hold out = concat(chr(48 + d), out)
+    hold v = (v - d) / 10
+  }
+  give out
+}
+
+// Result formatting: integer part in full, fraction truncated to
+// 6 digits with trailing zeros (and a bare dot) trimmed.
+make cl_format(v: num) -> str {
+  hold neg = 0
+  hold a = v
+  when a < 0 {
+    hold neg = 1
+    hold a = 0 - a
+  }
+  hold ip = cl_trunc(a)
+  hold frac = a - ip
+  hold out = cl_intstr(ip)
+  when neg == 1 { hold out = concat("-", out) }
+  hold digits = ""
+  hold k = 0
+  while k < 6 {
+    hold f10 = frac * 10
+    hold d = cl_trunc(f10)
+    hold digits = concat(digits, chr(48 + d))
+    hold frac = f10 - d
+    hold k = k + 1
+  }
+  hold last = len(digits)
+  hold trimming = 1
+  while trimming == 1 and last > 0 {
+    when digits[last - 1] == 48 {
+      hold last = last - 1
+    } otherwise {
+      hold trimming = 0
+    }
+  }
+  when last > 0 {
+    hold out = concat(out, concat(".", tx_slice(digits, 0, last)))
+  }
+  give out
+}
+
+make cl_skip(src: str, st: list) -> num {
+  hold moved = 1
+  while moved == 1 and st[0] < len(src) {
+    hold b = src[st[0]]
+    when b == 32 or b == 9 {
+      st[0] = st[0] + 1
+    } otherwise {
+      hold moved = 0
+    }
+  }
+  give st[0]
+}
+
+make cl_peek(src: str, st: list) -> num {
+  hold b = -1
+  when st[0] < len(src) { hold b = src[st[0]] }
+  give b
+}
+
+make cl_number(src: str, st: list) -> num {
+  hold v = 0
+  hold scale = 1
+  hold seen_dot = 0
+  hold digits = 0
+  hold going = 1
+  while going == 1 and st[0] < len(src) {
+    hold b = src[st[0]]
+    when tx_is_digit(b) == 1 {
+      hold v = v * 10 + (b - 48)
+      when seen_dot == 1 {
+        hold scale = scale * 10
+      }
+      hold digits = digits + 1
+      st[0] = st[0] + 1
+    } otherwise {
+      when b == 46 and seen_dot == 0 {
+        hold seen_dot = 1
+        st[0] = st[0] + 1
+      } otherwise {
+        hold going = 0
+      }
+    }
+  }
+  when digits == 0 {
+    st[1] = 1
+  }
+  give v / scale
+}
+
+make cl_primary(src: str, st: list) -> num {
+  hold v = 0
+  hold skipped = cl_skip(src, st)
+  hold b = cl_peek(src, st)
+  when b == 40 {
+    st[0] = st[0] + 1
+    hold v = cl_expr(src, st)
+    hold skipped2 = cl_skip(src, st)
+    when cl_peek(src, st) == 41 {
+      st[0] = st[0] + 1
+    } otherwise {
+      st[1] = 1
+    }
+  } otherwise {
+    when tx_is_digit(b) == 1 or b == 46 {
+      hold v = cl_number(src, st)
+    } otherwise {
+      st[1] = 1
+    }
+  }
+  give v
+}
+
+make cl_factor(src: str, st: list) -> num {
+  hold v = 0
+  hold skipped = cl_skip(src, st)
+  hold b = cl_peek(src, st)
+  when b == 45 {
+    st[0] = st[0] + 1
+    hold v = cl_factor(src, st)
+    hold v = 0 - v
+  } otherwise {
+    when b == 43 {
+      st[0] = st[0] + 1
+      hold v = cl_factor(src, st)
+    } otherwise {
+      hold v = cl_primary(src, st)
+    }
+  }
+  give v
+}
+
+make cl_term(src: str, st: list) -> num {
+  hold v = cl_factor(src, st)
+  hold going = 1
+  while going == 1 and st[1] == 0 {
+    hold skipped = cl_skip(src, st)
+    hold b = cl_peek(src, st)
+    when b == 42 {
+      st[0] = st[0] + 1
+      hold rhs = cl_factor(src, st)
+      hold v = v * rhs
+    } otherwise {
+      when b == 47 {
+        st[0] = st[0] + 1
+        hold rhs = cl_factor(src, st)
+        when rhs == 0 {
+          st[1] = 2
+        } otherwise {
+          hold v = v / rhs
+        }
+      } otherwise {
+        when b == 37 {
+          st[0] = st[0] + 1
+          hold rhs = cl_factor(src, st)
+          when rhs == 0 {
+            st[1] = 2
+          } otherwise {
+            hold v = cl_mod(v, rhs)
+          }
+        } otherwise {
+          hold going = 0
+        }
+      }
+    }
+  }
+  give v
+}
+
+make cl_expr(src: str, st: list) -> num {
+  hold v = cl_term(src, st)
+  hold going = 1
+  while going == 1 and st[1] == 0 {
+    hold skipped = cl_skip(src, st)
+    hold b = cl_peek(src, st)
+    when b == 43 {
+      st[0] = st[0] + 1
+      hold rhs = cl_term(src, st)
+      hold v = v + rhs
+    } otherwise {
+      when b == 45 {
+        st[0] = st[0] + 1
+        hold rhs = cl_term(src, st)
+        hold v = v - rhs
+      } otherwise {
+        hold going = 0
+      }
+    }
+  }
+  give v
+}
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-calc <expr>"
+    show "Evaluate an arithmetic expression (+ - * / %, parentheses, decimals)."
+    show "All arguments are joined: sayanox-calc 2 + 3 * 4 works too."
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-calc <expr>"
+  hold done_u = exit(2)
+}
+
+hold src = ""
+hold i = 1
+while i < argc {
+  when len(src) > 0 { hold src = concat(src, " ") }
+  hold src = concat(src, arg(i))
+  hold i = i + 1
+}
+hold st = [0, 0]
+hold result = cl_expr(src, st)
+hold skipped = cl_skip(src, st)
+when st[1] == 0 and st[0] < len(src) { st[1] = 1 }
+when st[1] == 2 {
+  show "sayanox-calc: division or modulo by zero"
+  hold done_z = exit(1)
+}
+when st[1] == 1 {
+  show "sayanox-calc: syntax error in expression"
+  hold done_e = exit(1)
+}
+show cl_format(result)
+hold fin = exit(0)

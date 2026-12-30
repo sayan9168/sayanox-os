@@ -34,6 +34,8 @@ jobs:
                   # contains Bengali script -- it is language content for
                   # the optional dictionary feature, not boot/UI text.
                   if p.startswith('./overlay/usr/share/sayanox/dict/'): continue
+                  # Same for the offline encyclopedia data (sx wiki).
+                  if p.startswith('./overlay/usr/share/sayanox/wiki/'): continue
                   if os.path.splitext(fn)[1].lower() in skip_suffixes: continue
                   try:
                       with open(p, 'r', encoding='utf-8', errors='ignore') as fh:

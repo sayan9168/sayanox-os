@@ -1,0 +1,66 @@
+.TH SAYANOX-WIKI 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-wiki \- offline Bengali-first mini-encyclopedia
+.SH SYNOPSIS
+.B sayanox-wiki
+.IR topic
+.br
+.B sayanox-wiki list
+.br
+.B sayanox-wiki count
+.br
+.B sayanox-wiki search
+.IR word
+.SH DESCRIPTION
+.B sayanox-wiki
+reads short articles from a small offline encyclopedia shipped
+as data in
+.IR /usr/share/sayanox/wiki/bn.txt
+(entries start with a "%% slug<TAB>Bengali title" header line,
+followed by the article body). Articles are mostly in Bengali
+with English slugs, as content for the optional Bengali language
+feature; boot/UI text stays English-only.
+.PP
+A topic is matched against both the English slug and the Bengali
+title, so
+.B sayanox-wiki dhaka
+and the Bengali title both work.
+.TP
+.B list
+Print every article as "slug = title".
+.TP
+.B search
+.I word
+Print the articles whose slug or title contains
+.IR word .
+.TP
+.B count
+Print the number of articles.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH FILES
+.TP
+.I /usr/share/sayanox/wiki/bn.txt
+Encyclopedia data (shipped by the sayanox-wiki package and the
+base overlay).
+.SH EXIT STATUS
+.TP
+.B 0
+Article printed (or list/count/search printed matches).
+.TP
+.B 1
+No article for the topic, no search matches, or data missing.
+.TP
+.B 2
+Usage error (no arguments, or search without a word).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-dict (8),
+.BR sayanox-tui (8)
+.SH VERSION
+Sayanox OS 1.0.0. Written in Sayanox (.sa).

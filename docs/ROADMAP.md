@@ -67,6 +67,7 @@ the debs, aptly publish (domain + signing key).
 [x] Component replacement matrix + rollback rules (docs/PHASE5.md)
 [x] Shell: sayanox-shell REPL (`sx shell`) — native cd/help/clear/exit, /bin/sh passthrough; bash untouched (rollback = stop using it)
 [x] Post-1.0 batch: shell history/export builtins; TUI dict entry; doctor Calamares/EFI checks; sxpkg search cap; UTF-8-safe stdlib validation (Bengali args via the sx dispatcher)
+[x] Post-1.1 batch: sx wiki (offline Bengali-first encyclopedia, 50 entries in overlay/usr/share/sayanox/wiki/); sx notes (offline notes in ~/.sayanox/notes); sx calc (arithmetic evaluator; dispatcher calc charset mode 4 + single-quoting); doctor checks 13-15 (disk free, memory, default route); TUI wiki/notes/calc entries; ISO workflow QEMU boot-smoke test (serial-log target check)
 [ ] Init/coreutils/kernel: native services and tools only (systemd/coreutils/Debian kernel retained; kernel flavor after community discussion)
 [ ] Package manager: sxpkg frontend (Phase 4); dpkg backend locked by the .deb decision
 
