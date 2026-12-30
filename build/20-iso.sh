@@ -193,10 +193,29 @@ EOF
     mmd -i "$EFI_IMG" ::/EFI/BOOT
     mcopy -i "$EFI_IMG" "$SHIM" ::/EFI/BOOT/BOOTX64.EFI
     mcopy -i "$EFI_IMG" "$SGRUB" ::/EFI/BOOT/grubx64.efi
-    cat > "$ISO_DIR/efi-boot-grub.cfg" <<'EOF'
+    # Self-contained config for the signed GRUB: chaining into the
+    # main grub.cfg would run its insmod/theme lines, which the
+    # Secure Boot lockdown refuses (unsigned modules) and drops to
+    # an interactive grub> prompt (seen in CI run 52799245880).
+    # The signed core image has linux/initrd/search built in, so
+    # define the menuentries here directly.
+    cat > "$ISO_DIR/efi-boot-grub.cfg" <<EOF
 search --no-floppy --file /live/vmlinuz --set=root
-set prefix=($root)/boot/grub
-configfile ($root)/boot/grub/grub.cfg
+
+menuentry "Sayanox OS (Live)" {
+  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
+  initrd  (\$root)/live/initrd.img
+}
+
+menuentry "Sayanox OS (Live, safe graphics)" {
+  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
+  initrd  (\$root)/live/initrd.img
+}
+
+menuentry "Sayanox OS (Live, text mode)" {
+  linux   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
+  initrd  (\$root)/live/initrd.img
+}
 EOF
     mcopy -i "$EFI_IMG" "$ISO_DIR/efi-boot-grub.cfg" ::/EFI/BOOT/grub.cfg
     rm -f "$ISO_DIR/efi-boot-grub.cfg"
