@@ -59,6 +59,7 @@ when string_eq(action, "search") {
     hold cmd = concat(cmd, concat(" ", a))
     hold i = i + 1
   }
+  hold cmd = concat(cmd, " | head -n 100")
   hold out = pr_capture(cmd, "/tmp/sayanox-sxpkg.txt")
   when len(tx_trim(out)) == 0 {
     show "sxpkg: no packages matched your search."

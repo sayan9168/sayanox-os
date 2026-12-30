@@ -15,7 +15,7 @@ hold argc = arg_count()
 when argc > 1 {
   when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
     show "Usage: sayanox-tui"
-    show "Interactive console: fetch, doctor, update, backup, dev, quit."
+    show "Interactive console: fetch, doctor, update, backup, dev, dict, quit."
     show "Type a command name (or its letter) and press Enter."
     hold done_h = exit(0)
   }
@@ -30,7 +30,7 @@ show concat("OS:       ", osname)
 show concat("Kernel:   ", si_kernel())
 show concat("Hostname: ", si_hostname())
 show concat("User:     ", si_user())
-show "Commands: fetch (f) | doctor (d) | update (u) | backup (b) | dev (v) | quit (q)"
+show "Commands: fetch (f) | doctor (d) | update (u) | backup (b) | dev (v) | dict (x) | shell (s) | quit (q)"
 
 hold running = 1
 hold empties = 0
@@ -73,9 +73,21 @@ while running == 1 {
       hold known = 1
       hold c5 = run_command("/usr/bin/sayanox-dev status")
     }
+    when string_eq(line, "x") or string_eq(line, "dict") {
+      hold known = 1
+      hold w2 = write_out("word> ")
+      hold word = tx_trim(read_line())
+      when len(word) > 0 {
+        when tx_free_arg_ok(word) == 1 {
+          hold c6 = run_command(concat("/usr/bin/sayanox-dict ", word))
+        } otherwise {
+          show "sayanox-tui: invalid word (no spaces, quotes or semicolons)"
+        }
+      }
+    }
     when known == 0 {
       show concat("sayanox-tui: unknown command: ", line)
-      show "Try: fetch doctor update backup dev quit"
+      show "Try: fetch doctor update backup dev dict quit (sx shell for the REPL)"
     }
   }
 }

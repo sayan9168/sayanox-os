@@ -228,6 +228,10 @@ make tx_atoint_from(s: str, start: num) -> num {
 // arguments through to the sub-tools, which re-validate strictly).
 make tx_char_ok(b: num, mode: num) -> num {
   hold ok = 0
+  // UTF-8 bytes (>= 128) are always safe: they can never form an
+  // ASCII shell metacharacter, and rejecting them would break
+  // Bengali (and any non-ASCII) arguments such as dictionary words.
+  when b >= 128 { hold ok = 1 }
   when tx_is_digit(b) == 1 { hold ok = 1 }
   when b >= 65 and b <= 90 { hold ok = 1 }
   when b >= 97 and b <= 122 { hold ok = 1 }

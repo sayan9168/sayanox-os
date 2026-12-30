@@ -18,6 +18,15 @@ List the builtins.
 .B clear
 Clear the terminal.
 .TP
+.B history
+Show the commands entered in this shell session.
+.TP
+.B export\fR NAME=value
+Set a variable for the rest of the session (later commands see
+it). Without a value, lists the session exports. Names must be
+valid shell identifiers; values may not contain spaces, quotes
+or semicolons.
+.TP
 .B exit\fR, \fBquit\fR, \fBlogout\fR
 Leave the shell.
 .PP
