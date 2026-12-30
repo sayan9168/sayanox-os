@@ -1,0 +1,99 @@
+name: Build ISO
+
+# Builds sayanox-1.0.0.iso on a GitHub runner and uploads it:
+# always as a workflow artifact, and additionally as a GitHub
+# Release when triggered by a v* tag push or dispatched with
+# publish_release=true. Note: GitHub Release assets are limited
+# to 2 GB per file -- if the ISO ever exceeds that, use the
+# workflow artifact instead (90-day retention).
+#
+# The gen2 compiler is built first so the ISO ships the
+# sayanox-* .deb packages (branding step 8 installs them).
+# Host verification (install/Secure Boot on hardware) stays a
+# manual step: docs/HOST-VERIFICATION.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release with the ISO attached"
+        type: boolean
+        default: false
+      tag:
+        description: "Release tag (used when publish_release is true)"
+        type: string
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso-build
+  cancel-in-progress: false
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          df -h /
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 gnupg
+
+      - name: Check out the Sayanox language repository
+        uses: actions/checkout@v4
+        with:
+          repository: sayan9168/sayanox
+          path: sayanox-lang
+
+      - name: Build the gen2 compiler (./sx target gen2)
+        run: |
+          cd sayanox-lang
+          ./sx target gen2
+
+      - name: Build .deb packages (so the ISO ships the tools)
+        run: SAX_LANG_DIR="$GITHUB_WORKSPACE/sayanox-lang" make packages
+
+      - name: Build the live ISO (make phase1)
+        run: make phase1
+
+      - name: Verify ISO (checksum + contents)
+        run: |
+          ls -lh sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256
+          sha256sum -c sayanox-1.0.0.iso.sha256
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /boot/grub/grub.cfg /tmp/grub.cfg >/dev/null
+          grep -q "Sayanox OS (Live)" /tmp/grub.cfg && echo "grub.cfg OK"
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/vmlinuz >/dev/null
+          test -s /tmp/vmlinuz && echo "kernel OK"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sayanox-1.0.0-iso
+          path: |
+            sayanox-1.0.0.iso
+            sayanox-1.0.0.iso.sha256
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          echo "Publishing release $tag"
+          gh release create "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 \
+            --title "Sayanox OS 1.0.0" \
+            --notes "Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares installer). Verify with: sha256sum -c sayanox-1.0.0.iso.sha256. Built by the Build ISO workflow from commit $(git rev-parse --short HEAD). If the release asset is unavailable (2 GB limit), download the workflow artifact of the same run name." \
+          || gh release upload "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 --clobber
