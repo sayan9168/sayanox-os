@@ -200,6 +200,8 @@ EOF
     # The signed core image has linux/initrd/search built in, so
     # define the menuentries here directly.
     cat > "$ISO_DIR/efi-boot-grub.cfg" <<EOF
+set default=0
+set timeout=5
 search --no-floppy --file /live/vmlinuz --set=root
 
 menuentry "Sayanox OS (Live)" {
