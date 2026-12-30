@@ -159,7 +159,22 @@ cmd_apply() {
     cp -L /etc/resolv.conf "$ROOTFS_DIR/etc/resolv.conf" || true
   fi
   chroot "$ROOTFS_DIR" apt-get update
-  chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends "${PHASE1_PKGS[@]}"
+  # A single reset connection mid-download aborts the whole apt run
+  # (observed: "Connection reset by peer" fetching one .deb of 852).
+  # apt keeps already-downloaded packages in its cache, so retrying
+  # the install a few times is cheap and converges.
+  local attempt
+  for attempt in 1 2 3; do
+    if chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends "${PHASE1_PKGS[@]}"; then
+      break
+    fi
+    if [ "$attempt" = "3" ]; then
+      err "apt-get install failed after 3 attempts"
+      return 1
+    fi
+    step "   apt-get install failed (attempt $attempt/3) -- retrying"
+    chroot "$ROOTFS_DIR" apt-get update || true
+  done
 
   step "3. Locale setup (English default: en_US.UTF-8 — everything in English at boot)"
   chroot "$ROOTFS_DIR" locale-gen en_US.UTF-8
