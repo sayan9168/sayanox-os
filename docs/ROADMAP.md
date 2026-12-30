@@ -66,6 +66,7 @@ the debs, aptly publish (domain + signing key).
 [x] LFS VM learning project scaffold (docs/LFS-LAB.md, build/50-lfs-lab.sh check/plan, make lfs-lab) — learning only, never the shipping base; the actual LFS build is manual in a VM per the current book
 [x] Component replacement matrix + rollback rules (docs/PHASE5.md)
 [x] Shell: sayanox-shell REPL (`sx shell`) — native cd/help/clear/exit, /bin/sh passthrough; bash untouched (rollback = stop using it)
+[x] Post-1.0 batch: shell history/export builtins; TUI dict entry; doctor Calamares/EFI checks; sxpkg search cap; UTF-8-safe stdlib validation (Bengali args via the sx dispatcher)
 [ ] Init/coreutils/kernel: native services and tools only (systemd/coreutils/Debian kernel retained; kernel flavor after community discussion)
 [ ] Package manager: sxpkg frontend (Phase 4); dpkg backend locked by the .deb decision
 

@@ -24,6 +24,14 @@ Create a backup archive (sayanox-backup create).
 .B dev\fR (v)
 Show the developer toolchain status (sayanox-dev status).
 .TP
+.B dict\fR (x)
+Look up a word in the offline dictionary (prompts for the word).
+.PP
+For an interactive shell, run
+.B sx shell
+(sayanox-shell (8)) directly; a nested REPL cannot share this
+console's buffered input reliably.
+.TP
 .B quit\fR (q)
 Exit the console.
 .PP

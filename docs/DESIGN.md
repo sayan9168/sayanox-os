@@ -105,6 +105,7 @@ Only `.deb` packages; never forks Debian repos.
 - **Component replacement**: one at a time, opt-in first, rollback path documented before the change (`docs/PHASE5.md` matrix: init/shell/coreutils/pkgmgr/kernel). systemd, bash and coreutils stay in the base; the kernel stays Debian's behind the `linux-image-sayanox` metapackage.
 - **Sayanox shell**: `sayanox-shell` (`sx shell`) is the first native shell layer — a `.sa` REPL with native `cd`/`help`/`clear`/`exit` builtins that runs other lines through `/bin/sh` in the tracked directory. Rollback: bash was never removed.
 - **Versioning**: Phase 5 stays on the 1.0.0 line (no bump; exploration on top of the 1.0 milestone).
+- **Post-1.0 features**: shell gains `history` and session `export` builtins; the TUI gains a `dict` entry (word prompt; a nested shell was tried and dropped -- buffered stdin cannot be shared with a child REPL under a pipe); doctor gains Calamares-presence and EFI-interface checks (both warning-only); `sxpkg search` caps output at 100 lines; stdlib argument validation now accepts UTF-8 bytes (≥128), so Bengali words pass the `sx` dispatcher instead of being rejected as invalid — ASCII shell metacharacters stay rejected.
 
 ## 13. Versioning
 

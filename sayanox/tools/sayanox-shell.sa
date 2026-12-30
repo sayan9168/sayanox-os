@@ -16,7 +16,7 @@ hold argc = arg_count()
 when argc > 1 {
   when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
     show "Usage: sayanox-shell"
-    show "Interactive Sayanox shell: builtins cd, help, clear, exit."
+    show "Interactive Sayanox shell: builtins cd, help, clear, history, export, exit."
     show "Any other line runs through /bin/sh in the current directory."
     show "EOF (end of input) exits cleanly, e.g. piped command files."
     hold done_h = exit(0)
@@ -28,6 +28,8 @@ when argc > 1 {
 show "Sayanox shell (sayanox-shell, Phase 5) -- type 'help' for builtins."
 hold cwd = getenv("PWD")
 when len(cwd) == 0 { hold cwd = "/" }
+hold hist = ""
+hold envs = ""
 
 hold running = 1
 hold empties = 0
@@ -43,6 +45,7 @@ while running == 1 {
     }
   } otherwise {
     hold empties = 0
+    hold hist = concat(hist, concat(line, "\n"))
     hold known = 0
     when string_eq(line, "exit") or string_eq(line, "quit") or string_eq(line, "logout") {
       hold known = 1
@@ -51,13 +54,65 @@ while running == 1 {
     }
     when string_eq(line, "help") {
       hold known = 1
-      show "Builtins: cd [dir] | help | clear | exit"
+      show "Builtins: cd [dir] | help | clear | history | export NAME=value | exit"
       show "Everything else runs through /bin/sh in the current directory."
       show "Try: sx fetch, ls, pwd  (Tab completion: use bash for now)"
     }
     when string_eq(line, "clear") {
       hold known = 1
       hold cc = run_command("clear")
+    }
+    when string_eq(line, "history") {
+      hold known = 1
+      when len(hist) == 0 {
+        show "sayanox-shell: no commands yet"
+      } otherwise {
+        show hist
+      }
+    }
+    when string_eq(line, "export") or tx_starts_with(line, "export ") == 1 {
+      hold known = 1
+      hold rest = tx_trim(tx_slice(line, 7, len(line) - 7))
+      hold eq = -1
+      hold k = 0
+      while k < len(rest) {
+        when rest[k] == 61 and eq < 0 { hold eq = k }
+        hold k = k + 1
+      }
+      when eq < 0 {
+        when len(envs) == 0 {
+          show "sayanox-shell: no exported variables in this session"
+        } otherwise {
+          show "session exports:"
+          show envs
+        }
+      } otherwise {
+        hold ename = tx_slice(rest, 0, eq)
+        hold ev = tx_slice(rest, eq + 1, len(rest) - eq - 1)
+        hold badname = 0
+        hold m = 0
+        while m < len(ename) {
+          hold bb = ename[m]
+          hold okc = 0
+          when bb >= 65 and bb <= 90 { hold okc = 1 }
+          when bb >= 97 and bb <= 122 { hold okc = 1 }
+          when bb == 95 { hold okc = 1 }
+          when m > 0 and tx_is_digit(bb) == 1 { hold okc = 1 }
+          when okc == 0 { hold badname = 1 }
+          hold m = m + 1
+        }
+        when len(ename) == 0 { hold badname = 1 }
+        when badname == 1 {
+          show concat("sayanox-shell: invalid variable name: ", ename)
+        } otherwise {
+          when tx_contains(ev, " ") == 1 or tx_contains(ev, ";") == 1 or tx_contains(ev, "\"") == 1 or tx_contains(ev, "'") == 1 {
+            show "sayanox-shell: export value must not contain spaces, quotes or semicolons"
+          } otherwise {
+            hold envs = concat(envs, concat("export ", concat(ename, concat("=", concat(ev, "; ")))))
+            show concat(ename, " exported for this session")
+          }
+        }
+      }
     }
     when string_eq(line, "cd") or tx_starts_with(line, "cd ") == 1 {
       hold known = 1
@@ -83,7 +138,7 @@ while running == 1 {
       }
     }
     when known == 0 {
-      hold cmd = concat("cd ", concat(cwd, concat(" && ", line)))
+      hold cmd = concat("cd ", concat(cwd, concat(" && ", concat(envs, line))))
       hold st = run_command(cmd)
       hold d = st
     }

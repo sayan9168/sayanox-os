@@ -50,6 +50,7 @@
 - [x] Phase 5 code-complete scaffold: `sx shell` (Sayanox REPL), LFS learning lab (`docs/LFS-LAB.md`, `build/50-lfs-lab.sh`, `make lfs-lab` — never the shipping base), component-replacement matrix with rollback paths (`docs/PHASE5.md`); stays on the 1.0.0 line
 - [x] Phase 6 verification kit code-complete: `build/60-verify.sh` + `make verify` + `docs/HOST-VERIFICATION.md` sign-off checklist (ISO build → QEMU → install+LUKS → Secure Boot → smoke → publish)
 - [ ] Execute verification on a Debian 13 host + hardware → `sayanox-1.0.0` release
+- [x] Post-1.0 feature batch: shell `history`/`export` builtins, TUI `dict` entry, doctor Calamares/EFI checks, sxpkg search cap, UTF-8-safe argument validation (Bengali words work through the `sx` dispatcher)
 
 ## Roadmap (plan of record, 6 phases)
 
