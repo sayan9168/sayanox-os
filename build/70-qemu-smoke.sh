@@ -166,15 +166,21 @@ case "$MODE" in
         exit 2
       fi
       # Verify the ISO's EFI bootloader carries a Microsoft signature
-      # (Debian's signed shim) when sbverify is available.
-      if command -v xorriso >/dev/null 2>&1 && command -v sbverify >/dev/null 2>&1; then
+      # (Debian's signed shim) when sbverify is available. The shim
+      # lives inside the FAT efi.img on the ISO, so extract the image
+      # first and copy BOOTX64.EFI out with mtools.
+      if command -v xorriso >/dev/null 2>&1 && command -v sbverify >/dev/null 2>&1 \
+         && command -v mcopy >/dev/null 2>&1; then
         EFI_DIR="$WORKDIR/efi-check"
         mkdir -p "$EFI_DIR"
         if xorriso -osirrox on -indev "$ISO" \
-             -extract /EFI/BOOT/BOOTX64.EFI "$EFI_DIR/BOOTX64.EFI" >/dev/null 2>&1 \
+             -extract /efi.img "$EFI_DIR/efi.img" >/dev/null 2>&1 \
+           && mcopy -i "$EFI_DIR/efi.img" ::/EFI/BOOT/BOOTX64.EFI \
+                "$EFI_DIR/BOOTX64.EFI" >/dev/null 2>&1 \
            && [ -s "$EFI_DIR/BOOTX64.EFI" ]; then
           step "sbverify --list on ISO BOOTX64.EFI:"
-          sbverify --list "$EFI_DIR/BOOTX64.EFI" | tee "$EFI_DIR/sbverify.txt" || true
+          sbverify --list "$EFI_DIR/BOOTX64.EFI" > "$EFI_DIR/sbverify.txt" 2>&1 || true
+          cat "$EFI_DIR/sbverify.txt"
           if grep -qi "microsoft" "$EFI_DIR/sbverify.txt"; then
             step "BOOTX64.EFI carries a Microsoft signature"
           else
@@ -182,7 +188,7 @@ case "$MODE" in
             exit 1
           fi
         else
-          err "No /EFI/BOOT/BOOTX64.EFI in ISO (build with SAX_SECURE_BOOT=1)"
+          err "No EFI/BOOT/BOOTX64.EFI inside ISO efi.img (build with SAX_SECURE_BOOT=1)"
           exit 1
         fi
       fi
