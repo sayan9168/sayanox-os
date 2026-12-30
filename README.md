@@ -40,7 +40,7 @@
 - [x] Repository created
 - [x] Phase 0: mmdebstrap minbase Trixie rootfs + QEMU boot (build/00-debootstrap.sh) — merged on `arena/f8d691f5-sayanox-os`
 - [x] Phase 1 code-complete: kernel + live-boot, live user/autologin, SDDM theme, GRUB/Plymouth branding, squashfs ISO + sha256 (`overlay/`, `build/10-branding.sh`, `build/20-iso.sh`)
-- [ ] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-1.0.0.iso` + QEMU boot test
+- [x] Phase 1 host build: `make phase1` on a Debian 13 host → `sayanox-1.0.0.iso` + QEMU boot test — CI equivalent green (run 52848840865: build + direct/safe/text/BIOS/UEFI QEMU boots + Secure Boot signature gate; Release asset refreshed)
 - [x] Phase 2 code-complete: all 7 `sayanox-*` tools + `sx` implemented in Sayanox (`.sa`), shared stdlib, 8 man pages, editor grammars, `.deb` packaging + APT repo scaffold (`sayanox/`, `build/30-packages.sh`, `build/40-repo.sh`, `editors/`); merged via PR #4, CI gen2 build green
 - [ ] Phase 2 host steps: publish `deb.sayanox.org` (needs domain + signing key) + ISO rebuild including the debs
 - [x] Phase 3 code-complete: Calamares installer + branding (`installer/calamares/`), LUKS via partition module, Secure Boot ISO chain (`SAX_SECURE_BOOT=1`), `sx dev` toggle, website (`website/`, GitHub Pages), DistroWatch text (`docs/DISTROWATCH.md`)

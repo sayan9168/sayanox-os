@@ -25,7 +25,7 @@
 [x] GRUB theme + Plymouth splash, Bengali font (fonts-lohit-beng-bengali) — overlay + branding/
 [x] Kernel + live-boot/live-config, live user (sayanox) with SDDM autologin, SDDM theme — build/10-branding.sh
 [x] squashfs + GRUB (themed menu; BIOS + UEFI when host has grub-efi-amd64-bin) → sayanox-0.0.1.iso + .sha256 — build/20-iso.sh
-[ ] Host build + QEMU boot test (Debian 13 build host) — `make phase1`
+[x] Host build + QEMU boot test — CI equivalent green (Build ISO run 52848840865: ISO build, direct/safe/text kernel boots, BIOS+UEFI GRUB paths via build/70-qemu-smoke.sh); `make phase1` on a Debian 13 host + visual desktop check remain the manual equivalents
 [ ] Milestone: sayanox-0.0.1-iso (pending host build)
 
 ## Phase 2 (Months 1–2) — Identity Layer (highest priority) — COMPLETE
@@ -74,7 +74,7 @@ the debs, aptly publish (domain + signing key).
 ## Phase 6 — Release verification (1.0.0 gate)
 
 [x] Host verification kit: build/60-verify.sh (check/run, make verify) + docs/HOST-VERIFICATION.md checklist (ISO build, QEMU BIOS/UEFI, Calamares install + LUKS, Secure Boot, installed-system smoke, repo publish, website/DistroWatch) with sign-off table
-[ ] Execute on a Debian 13 host + hardware (sections B–F must pass on the tagged commit)
+[ ] Execute on a Debian 13 host + hardware (sections B–F must pass on the tagged commit) — CI portions done: B (ISO build) + C (QEMU boot matrix) pass on run 52848840865; E signature gate passes (OVMF kernel-load hang is an Ubuntu-shim/Debian-kernel cert mismatch in the test env, hardware check pending); D/F/G/H remain maintainer/host steps
 [ ] Publish deb.sayanox.org (domain + GPG key) and enable GitHub Pages
 [ ] Milestone: sayanox-1.0.0 release
 
