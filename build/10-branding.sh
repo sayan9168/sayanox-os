@@ -197,8 +197,18 @@ EOF
   chroot "$ROOTFS_DIR" grub-mkconfig -o /boot/grub/grub.cfg
 
   step "6. Plymouth theme (sayanox) + initramfs rebuild"
+  # plymouth-set-default-theme <name> prints nothing on success;
+  # the theme name is only printed when queried with no arguments.
+  # So: set, then query to verify; if the query disagrees, write
+  # /etc/plymouth/plymouthd.conf directly and query once more.
+  chroot "$ROOTFS_DIR" plymouth-set-default-theme sayanox || true
   local theme
-  theme="$(chroot "$ROOTFS_DIR" plymouth-set-default-theme sayanox)"
+  theme="$(chroot "$ROOTFS_DIR" plymouth-set-default-theme)"
+  if [ "$theme" != "sayanox" ]; then
+    mkdir -p "$ROOTFS_DIR/etc/plymouth"
+    printf '[Daemon]\nTheme=sayanox\n' > "$ROOTFS_DIR/etc/plymouth/plymouthd.conf"
+    theme="$(chroot "$ROOTFS_DIR" plymouth-set-default-theme)"
+  fi
   if [ "$theme" != "sayanox" ]; then
     err "Plymouth default theme is '$theme', expected 'sayanox'"
     return 1
