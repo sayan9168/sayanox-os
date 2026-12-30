@@ -24,7 +24,7 @@
 #   SAX_BENGALI=1        Also install the Bengali IME (fcitx5-bengali) and
 #                        TTS (espeak-ng) and generate bn_IN.UTF-8 (Phase 4).
 #                        Default locale stays en_US.UTF-8 either way;
-#                        fonts-noto-bengali is always included.
+#                        fonts-lohit-beng-bengali is always included.
 #   SAX_PACKAGES_DIR     Directory with built sayanox-* .deb packages
 #                        (default: build/packages; Phase 2, optional)
 #
@@ -66,7 +66,7 @@ PHASE1_PKGS=(
   sudo
   plymouth
   plymouth-themes
-  fonts-noto-bengali
+  fonts-lohit-beng-bengali
   grub-pc
   grub-pc-bin
   locales

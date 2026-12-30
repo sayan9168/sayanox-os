@@ -102,12 +102,12 @@ when tx_starts_with(idtext, "uid=0") == 1 {
 }
 
 // 9. Bengali font (warning only: Bengali support is optional).
-hold bnfont = pr_capture("dpkg-query -W fonts-noto-bengali 2>/dev/null", "/tmp/sayanox-doctor-bn.txt")
+hold bnfont = pr_capture("dpkg-query -W fonts-lohit-beng-bengali 2>/dev/null", "/tmp/sayanox-doctor-bn.txt")
 when tx_contains(bnfont, "install ok installed") == 1 {
-  show "[OK]   Bengali font present (fonts-noto-bengali)"
+  show "[OK]   Bengali font present (fonts-lohit-beng-bengali)"
   hold passed = passed + 1
 } otherwise {
-  show "[WARN] Bengali font not installed (optional: fonts-noto-bengali)"
+  show "[WARN] Bengali font not installed (optional: fonts-lohit-beng-bengali)"
   hold warned = warned + 1
 }
 

@@ -22,7 +22,7 @@
 
 [x] /etc/os-release, /etc/issue (Sayanox OS, ID_LIKE=debian) — overlay/etc/
 [x] Locale en_US.UTF-8 (all-English default at boot), display manager (sddm) — overlay/etc/, build/10-branding.sh
-[x] GRUB theme + Plymouth splash, Bengali font (fonts-noto-bengali) — overlay + branding/
+[x] GRUB theme + Plymouth splash, Bengali font (fonts-lohit-beng-bengali) — overlay + branding/
 [x] Kernel + live-boot/live-config, live user (sayanox) with SDDM autologin, SDDM theme — build/10-branding.sh
 [x] squashfs + GRUB (themed menu; BIOS + UEFI when host has grub-efi-amd64-bin) → sayanox-0.0.1.iso + .sha256 — build/20-iso.sh
 [ ] Host build + QEMU boot test (Debian 13 build host) — `make phase1`
