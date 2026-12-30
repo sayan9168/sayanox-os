@@ -1,0 +1,5 @@
+# Sayanox OS default mouse/cursor settings for new users.
+# The live user gets the same settings from build/10-branding.sh.
+[Mouse]
+cursorTheme=SayanoxCursors
+cursorSize=48

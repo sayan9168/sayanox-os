@@ -1,0 +1,12 @@
+# Sayanox OS sound theme (freedesktop sound theme)
+# Short synthesized WAV cues in stereo/ (login, logout, window and
+# dialog events). Selected by default for new users via
+# /etc/skel/.config/kdeglobals (SoundThemeName=sayanox).
+[Sound Theme]
+Name=Sayanox OS
+Comment=Sayanox OS system sounds
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

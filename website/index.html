@@ -94,18 +94,26 @@
 sx doctor       # system self-check
 sx tui          # interactive text console
 sx dict water   # offline English-Bengali dictionary
+sx wiki         # offline Bengali-first encyclopedia
+sx notes        # offline personal notes
+sx calc "2*(3+4)"  # arithmetic evaluator
 sxpkg search vim  # package manager frontend
 sx dev status   # developer toolchain status
 man sx          # all commands are documented in section 8</pre>
 
   <h2>Download</h2>
   <p>
-    Sayanox OS 1.0.0 is under active development. Source builds and
-    packages are on
+    Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares
+    installer) is available from the
+    <a href="https://github.com/sayan9168/sayanox-os/releases/tag/v1.0.0">GitHub Release</a>
+    together with its SHA256 checksum — verify with
+    <code>sha256sum -c sayanox-1.0.0.iso.sha256</code>. Every ISO is
+    boot-tested in QEMU (direct kernel, BIOS/UEFI GRUB, safe-graphics
+    and text-mode entries) and ships a Secure Boot variant built
+    with Debian&rsquo;s signed shim. Source builds are on
     <a href="https://github.com/sayan9168/sayanox-os">GitHub</a>;
-    bootable ISO images are produced by
-    <code>make phase1</code> on a Debian 13 host (see the repository
-    README) and will be published with each milestone.
+    build your own with <code>make phase1</code> on a Debian 13 host
+    (see the repository README).
   </p>
 
   <h2>Source code</h2>

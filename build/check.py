@@ -101,9 +101,20 @@ REQUIRED = [
     "build/50-lfs-lab.sh",
     "docs/LFS-LAB.md",
     "docs/PHASE5.md",
-    # Phase 6: host verification kit
+    # Phase 6: host verification kit + automated QEMU boot tests
     "build/60-verify.sh",
+    "build/70-qemu-smoke.sh",
     "docs/HOST-VERIFICATION.md",
+    # Phase 2 identity (completed): cursor + sound themes, skel defaults
+    "overlay/usr/share/icons/sayanox-cursors/index.theme",
+    "overlay/usr/share/icons/sayanox-cursors/cursors/default",
+    "overlay/usr/share/icons/sayanox-cursors/cursors/left_ptr",
+    "overlay/usr/share/icons/sayanox-cursors/cursors/pointer",
+    "overlay/usr/share/sounds/sayanox/index.theme",
+    "overlay/usr/share/sounds/sayanox/stereo/desktop-login.wav",
+    "overlay/usr/share/sounds/sayanox/stereo/desktop-logout.wav",
+    "overlay/etc/skel/.config/kcminputrc",
+    "overlay/etc/skel/.config/kdeglobals",
     "editors/vscode/sayanox.tmLanguage.json",
     "editors/vim/syntax/sayanox.vim",
     "packages/repo/aptly.conf",
@@ -158,6 +169,29 @@ def main():
         if p.suffix.lower() == ".png" and p.stat().st_size > 0:
             if p.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
                 fail(f"invalid PNG header: {p.relative_to(ROOT)}")
+
+    # 2b. Cursor files must be Xcursor images; sounds must be RIFF/WAVE.
+    for p in files:
+        if p.suffix.lower() == ".wav" and p.stat().st_size > 0:
+            head = p.read_bytes()[:12]
+            if len(head) < 12 or head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+                fail(f"invalid WAV header: {p.relative_to(ROOT)}")
+    cursors_dir = ROOT / "overlay/usr/share/icons/sayanox-cursors/cursors"
+    if cursors_dir.is_dir():
+        for p in sorted(cursors_dir.iterdir()):
+            if p.is_file() and p.stat().st_size > 0 and p.read_bytes()[:4] != b"Xcur":
+                fail(f"invalid Xcursor file: {p.relative_to(ROOT)}")
+    # Cursor/sound skel defaults must select the Sayanox themes.
+    skel_checks = {
+        "overlay/etc/skel/.config/kcminputrc": "cursorTheme=SayanoxCursors",
+        "overlay/etc/skel/.config/kdeglobals": "SoundThemeName=sayanox",
+        "overlay/usr/share/icons/sayanox-cursors/index.theme": "Name=SayanoxCursors",
+        "overlay/usr/share/sounds/sayanox/index.theme": "[Sound Theme]",
+    }
+    for rel, needle in skel_checks.items():
+        p = ROOT / rel
+        if p.is_file() and needle not in p.read_text(encoding="utf-8", errors="ignore"):
+            fail(f"{rel} must contain '{needle}'")
 
     # 3. Generated man pages must be valid gzip and match their sources.
     man_src = ROOT / "sayanox/man"

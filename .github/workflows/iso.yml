@@ -9,8 +9,10 @@ name: Build ISO
 #
 # The gen2 compiler is built first so the ISO ships the
 # sayanox-* .deb packages (branding step 8 installs them).
-# Host verification (install/Secure Boot on hardware) stays a
-# manual step: docs/HOST-VERIFICATION.md.
+# Boot paths (direct/BIOS/UEFI GRUB, safe-graphics, text mode) and
+# the Secure Boot signed-shim ISO are tested in QEMU below via
+# build/70-qemu-smoke.sh. On-hardware install/LUKS/Secure Boot
+# verification stays a manual step: docs/HOST-VERIFICATION.md.
 
 on:
   workflow_dispatch:
@@ -50,7 +52,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 gnupg debian-archive-keyring mtools
+          sudo apt-get install -y mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 gnupg debian-archive-keyring mtools ovmf shim-signed grub-efi-amd64-signed sbsigntool
 
       - name: Check out the Sayanox language repository
         uses: actions/checkout@v4
@@ -93,57 +95,45 @@ jobs:
           xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/vmlinuz >/dev/null
           test -s /tmp/vmlinuz && echo "kernel OK"
 
-      # Boot the ISO kernel+initrd in QEMU against the ISO itself
-      # (direct kernel boot; GRUB boot is covered by the grub.cfg
-      # check above) and require systemd to reach a boot target in
-      # the serial log. KVM when the runner offers it, else TCG.
-      # The log is polled so a fast boot finishes early, a guest
-      # exit (panic/reboot) ends the wait promptly, and slow TCG
-      # boots still get up to ~10 minutes.
-      - name: Boot-smoke test the ISO in QEMU (serial log)
+      # Boot tests via build/70-qemu-smoke.sh: direct kernel boot,
+      # safe-graphics (nomodeset) and text-mode kernel boots, then
+      # the real firmware paths (SeaBIOS -> GRUB and OVMF -> GRUB
+      # booting the ISO itself). Each requires a boot target or a
+      # login prompt in the serial log. KVM when the runner offers
+      # it, else TCG; logs land in qemu-logs/ for diagnostics below.
+      - name: QEMU boot tests (direct, safe, text, BIOS, UEFI)
         run: |
-          mkdir -p /tmp/bootcheck
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/bootcheck/vmlinuz >/dev/null
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/initrd.img /tmp/bootcheck/initrd.img >/dev/null
-          ls -lh /tmp/bootcheck
-          rm -f qemu-boot.log
-          timeout --signal=KILL 600 qemu-system-x86_64 \
-            -m 3072 -smp 2 -cpu max -machine accel=kvm:tcg \
-            -kernel /tmp/bootcheck/vmlinuz \
-            -initrd /tmp/bootcheck/initrd.img \
-            -append "boot=live components username=sayanox hostname=sayanox console=tty0 console=ttyS0,115200n8" \
-            -cdrom "$GITHUB_WORKSPACE/sayanox-1.0.0.iso" \
-            -display none -serial file:qemu-boot.log -monitor none \
-            -no-reboot &
-          QEMU_PID=$!
-          # systemd's pretty console lines embed ANSI color escapes
-          # between "Reached target" and the unit name, so match
-          # against an escape-stripped copy (and accept the login
-          # prompt as a boot-completed signal too).
-          for i in $(seq 1 115); do
-            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "Reached target multi-user.target"; then break; fi
-            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "Reached target graphical.target"; then break; fi
-            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "login:"; then break; fi
-            if ! kill -0 $QEMU_PID 2>/dev/null; then break; fi
-            sleep 5
-          done
-          kill $QEMU_PID 2>/dev/null || true
-          wait $QEMU_PID 2>/dev/null || true
-          sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log > qemu-boot.plain.log || true
-          echo "----- qemu-boot.plain.log (head) -----"
-          head -50 qemu-boot.plain.log
-          echo "----- qemu-boot.plain.log (tail) -----"
-          tail -50 qemu-boot.plain.log
-          if grep -q "Reached target multi-user.target" qemu-boot.plain.log; then
-            echo "BOOT OK: multi-user target reached"
-          elif grep -q "Reached target graphical.target" qemu-boot.plain.log; then
-            echo "BOOT OK: graphical target reached"
-          elif grep -q "login:" qemu-boot.plain.log; then
-            echo "BOOT OK: login prompt reached"
-          else
-            echo "BOOT FAILED: no boot target or login prompt in the serial log"
-            exit 1
-          fi
+          ls -lh sayanox-1.0.0.iso
+          ./build/70-qemu-smoke.sh direct sayanox-1.0.0.iso qemu-logs
+          ./build/70-qemu-smoke.sh safe sayanox-1.0.0.iso qemu-logs
+          ./build/70-qemu-smoke.sh text sayanox-1.0.0.iso qemu-logs
+          ./build/70-qemu-smoke.sh bios sayanox-1.0.0.iso qemu-logs
+          ./build/70-qemu-smoke.sh uefi sayanox-1.0.0.iso qemu-logs
+
+      # Secure Boot variant: rebuild the ISO with Debian's signed
+      # shim chain (SAX_SECURE_BOOT=1), verify the EFI signature,
+      # and boot it under OVMF with Secure Boot keys enrolled.
+      - name: Build Secure Boot ISO variant (signed shim chain)
+        run: |
+          set -o pipefail
+          sudo env SAX_ROOTFS="$PWD/rootfs" SAX_SECURE_BOOT=1 \
+            SAX_ISO="$PWD/sayanox-1.0.0-secureboot.iso" \
+            ./build/20-iso.sh iso 2>&1 | tee secureboot-iso-build.log
+
+      - name: Verify Secure Boot ISO (checksum + Microsoft signature)
+        run: |
+          ls -lh sayanox-1.0.0-secureboot.iso*
+          sha256sum -c sayanox-1.0.0-secureboot.iso.sha256
+          mkdir -p /tmp/sbcheck
+          xorriso -osirrox on -indev sayanox-1.0.0-secureboot.iso \
+            -extract /EFI/BOOT/BOOTX64.EFI /tmp/sbcheck/BOOTX64.EFI >/dev/null
+          test -s /tmp/sbcheck/BOOTX64.EFI && echo "BOOTX64.EFI OK"
+          sbverify --list /tmp/sbcheck/BOOTX64.EFI | tee /tmp/sbcheck/sbverify.txt
+          grep -qi "microsoft" /tmp/sbcheck/sbverify.txt && echo "Microsoft signature OK"
+
+      - name: Boot Secure Boot ISO in QEMU (OVMF, keys enrolled)
+        run: |
+          ./build/70-qemu-smoke.sh secureboot sayanox-1.0.0-secureboot.iso qemu-logs
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
@@ -153,6 +143,15 @@ jobs:
             sayanox-1.0.0.iso
             sayanox-1.0.0.iso.sha256
           retention-days: 90
+
+      - name: Upload Secure Boot ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sayanox-1.0.0-secureboot-iso
+          path: |
+            sayanox-1.0.0-secureboot.iso
+            sayanox-1.0.0-secureboot.iso.sha256
+          retention-days: 30
 
       - name: Publish GitHub Release
         if: github.event_name == 'push' || inputs.publish_release
@@ -178,7 +177,8 @@ jobs:
             bootstrap.log
             branding.log
             iso-build.log
-            qemu-boot.log
+            secureboot-iso-build.log
+            qemu-logs/
           retention-days: 30
           if-no-files-found: ignore
 
@@ -194,7 +194,7 @@ jobs:
             echo "ISO workflow run $GITHUB_RUN_ID failed."
             echo "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Commit: $GITHUB_SHA"
-            for f in bootstrap.log branding.log iso-build.log qemu-boot.log; do
+            for f in bootstrap.log branding.log iso-build.log secureboot-iso-build.log qemu-logs/*.plain.log; do
               if [ -f "$f" ]; then
                 echo ""
                 echo "===== tail of $f ====="

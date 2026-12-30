@@ -1,0 +1,4 @@
+# Sayanox OS defaults for new users (Plasma merges/extends this file;
+# it only seeds the sound theme so the Sayanox cues are active).
+[General]
+SoundThemeName=sayanox
