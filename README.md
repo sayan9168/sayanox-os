@@ -51,6 +51,7 @@
 - [x] Phase 6 verification kit code-complete: `build/60-verify.sh` + `make verify` + `docs/HOST-VERIFICATION.md` sign-off checklist (ISO build → QEMU → install+LUKS → Secure Boot → smoke → publish)
 - [ ] Execute verification on a Debian 13 host + hardware → `sayanox-1.0.0` release
 - [x] Post-1.0 feature batch: shell `history`/`export` builtins, TUI `dict` entry, doctor Calamares/EFI checks, sxpkg search cap, UTF-8-safe argument validation (Bengali words work through the `sx` dispatcher)
+- [x] Post-1.1 feature batch: `sx wiki` offline Bengali-first encyclopedia (50 articles), `sx notes` offline notes, `sx calc` arithmetic calculator, doctor checks 13–15 (disk/memory/route), TUI `wiki`/`notes`/`calc` entries, ISO workflow QEMU boot-smoke test
 
 ## Roadmap (plan of record, 6 phases)
 
@@ -129,6 +130,9 @@ sayanox-os/
 │       ├── sxpkg.sa              # Phase 4 — package manager frontend
 │       ├── sayanox-tui.sa        # Phase 4 — text console
 │       ├── sayanox-dict.sa       # Phase 4 — offline dictionary
+│       ├── sayanox-wiki.sa       # Post-1.1 — offline encyclopedia (Bengali-first)
+│       ├── sayanox-notes.sa      # Post-1.1 — offline personal notes
+│       ├── sayanox-calc.sa       # Post-1.1 — arithmetic calculator
 │       ├── sayanox-about.sa      # Phase 4 — GUI About window
 │       └── sayanox-shell.sa      # Phase 5 — Sayanox shell REPL
 ├── installer/              # Phase 3 — Calamares installer + branding

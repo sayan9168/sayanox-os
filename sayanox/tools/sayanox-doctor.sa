@@ -6,6 +6,44 @@
 use "sayanox/stdlib/text.sa"
 use "sayanox/stdlib/proc.sa"
 
+// Nth (1-based) whitespace-separated field of a line, "" if absent.
+make dc_field(s: str, want: num) -> str {
+  hold out = ""
+  hold field = 1
+  hold insp = 1
+  hold i = 0
+  while i < len(s) {
+    hold b = s[i]
+    when b == 32 or b == 9 {
+      when insp == 0 {
+        hold insp = 1
+        hold field = field + 1
+      }
+    } otherwise {
+      when insp == 1 { hold insp = 0 }
+      when field == want { hold out = concat(out, chr(b)) }
+    }
+    hold i = i + 1
+  }
+  give out
+}
+
+// Second line of a two-line text ("header\nvalue..."), "" if absent.
+make dc_second_line(content: str) -> str {
+  hold out = ""
+  hold i1 = tx_index_of(content, 10)
+  when i1 >= 0 {
+    hold rest = tx_slice(content, i1 + 1, len(content) - i1 - 1)
+    hold i2 = tx_index_of(rest, 10)
+    when i2 >= 0 {
+      hold out = tx_slice(rest, 0, i2)
+    } otherwise {
+      hold out = rest
+    }
+  }
+  give out
+}
+
 hold argc = arg_count()
 when argc > 1 {
   when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
@@ -135,6 +173,50 @@ when path_kind("/sys/firmware/efi") == 2 {
   hold passed = passed + 1
 } otherwise {
   show "[WARN] No EFI firmware interface (legacy BIOS boot?)"
+  hold warned = warned + 1
+}
+
+// 13. Root filesystem free space (warning only below 1 GiB free).
+hold dfout = pr_capture("df -P / 2>/dev/null", "/tmp/sayanox-doctor-df.txt")
+hold dfline = dc_second_line(dfout)
+hold availkb = tx_atoint(dc_field(dfline, 4))
+hold availmb = (availkb - (availkb % 1024)) / 1024
+when availkb >= 1048576 {
+  show concat("[OK]   root filesystem free space: ", numstr(availmb))
+  show "       MiB available on /"
+  hold passed = passed + 1
+} otherwise {
+  show concat("[WARN] low free space on /: ", numstr(availmb))
+  show "       MiB available (below 1024 MiB)"
+  hold warned = warned + 1
+}
+
+// 14. Available memory (warning only below 256 MiB).
+// /proc files report size 0, so read them through cat (pr_capture).
+hold meminfo = pr_capture("cat /proc/meminfo 2>/dev/null", "/tmp/sayanox-doctor-mem.txt")
+hold memline = tx_line_with(meminfo, "MemAvailable:")
+hold memkb = tx_atoint_from(memline, 13)
+hold memmb = (memkb - (memkb % 1024)) / 1024
+when memkb >= 262144 {
+  show concat("[OK]   memory available: ", numstr(memmb))
+  show "       MiB"
+  hold passed = passed + 1
+} otherwise {
+  show concat("[WARN] low available memory: ", numstr(memmb))
+  show "       MiB (below 256 MiB)"
+  hold warned = warned + 1
+}
+
+// 15. Default route (warning only: offline/LAN-only setups are fine).
+hold routetext = pr_capture("cat /proc/net/route 2>/dev/null", "/tmp/sayanox-doctor-route.txt")
+hold routeline = dc_second_line(routetext)
+hold dest = dc_field(routeline, 2)
+hold gateway = dc_field(routeline, 3)
+when string_eq(dest, "00000000") and string_eq(gateway, "00000000") == 0 and len(gateway) > 0 {
+  show "[OK]   default route present (/proc/net/route)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] no default gateway found (offline?)"
   hold warned = warned + 1
 }
 

@@ -250,6 +250,16 @@ make tx_char_ok(b: num, mode: num) -> num {
     when b == 61 { hold ok = 1 }
     when b == 58 { hold ok = 1 }
   }
+  when mode == 4 {
+    // Calculator expressions (sayanox-calc via sx): the mode-3 set
+    // plus * % ( ). The sx dispatcher single-quotes calc arguments,
+    // so these characters cannot glob-expand or split in the shell;
+    // ; | & $ ` < > " ' remain forbidden everywhere.
+    when b == 42 { hold ok = 1 }
+    when b == 37 { hold ok = 1 }
+    when b == 40 { hold ok = 1 }
+    when b == 41 { hold ok = 1 }
+  }
   give ok
 }
 
@@ -276,4 +286,8 @@ make tx_path_ok(s: str) -> num {
 
 make tx_free_arg_ok(s: str) -> num {
   give tx_arg_ok(s, 3)
+}
+
+make tx_calc_arg_ok(s: str) -> num {
+  give tx_arg_ok(s, 4)
 }

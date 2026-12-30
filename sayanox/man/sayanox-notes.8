@@ -1,0 +1,76 @@
+.TH SAYANOX-NOTES 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-notes \- simple offline personal notes
+.SH SYNOPSIS
+.B sayanox-notes add
+.IR title
+.br
+.B sayanox-notes list
+.br
+.B sayanox-notes read
+.IR n
+.br
+.B sayanox-notes search
+.IR word
+.br
+.B sayanox-notes del
+.IR n
+.SH DESCRIPTION
+.B sayanox-notes
+keeps small plain-text notes without any network or account.
+Notes live in
+.I ~/.sayanox/notes/<n>.txt
+where the first line is the title and the following lines are
+the body. Everything stays on the local machine.
+.TP
+.B add
+.I title
+Create a note with the given title (all remaining words are
+joined). The body is then read from standard input, one line at
+a time, until an empty line or end of input (at most 100 lines).
+.TP
+.B list
+Print the numbered titles of all notes, lowest number first.
+.TP
+.B read
+.I n
+Print note
+.IR n .
+.TP
+.B search
+.I word
+Print the titles of notes whose title or body contains
+.IR word .
+.TP
+.B del
+.I n
+Delete note
+.IR n .
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH FILES
+.TP
+.I ~/.sayanox/notes/<n>.txt
+Note files (created on first use). If $HOME is unset or unsafe,
+.I /tmp/.sayanox/notes
+is used instead.
+.SH EXIT STATUS
+.TP
+.B 0
+Operation succeeded.
+.TP
+.B 1
+No such note, or the note could not be written.
+.TP
+.B 2
+Usage error (unknown command, missing/invalid arguments).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-tui (8)
+.SH VERSION
+Sayanox OS 1.0.0. Written in Sayanox (.sa).

@@ -1,0 +1,189 @@
+// sayanox/tools/sayanox-wiki.sa -- offline mini-encyclopedia (Bengali-first)
+// Installed as: /usr/bin/sayanox-wiki (.deb package: sayanox-wiki)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Data: /usr/share/sayanox/wiki/bn.txt -- entries start with a header
+// line "%% <slug><TAB><Bengali title>", followed by the article body
+// lines until the next header. Bengali is data content for this
+// optional feature (like the dictionary); UI text stays English.
+// Exit status: 0 = found/ok, 1 = not found / data missing, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+
+make wk_field_before(s: str) -> str {
+  hold out = ""
+  hold i = 0
+  hold stop = 0
+  while stop == 0 and i < len(s) {
+    hold b = s[i]
+    when b == 9 {
+      hold stop = 1
+    } otherwise {
+      hold out = concat(out, chr(b))
+      hold i = i + 1
+    }
+  }
+  give out
+}
+
+make wk_field_after(s: str) -> str {
+  hold out = ""
+  hold i = 0
+  hold seen = 0
+  while i < len(s) {
+    hold b = s[i]
+    when seen == 1 {
+      hold out = concat(out, chr(b))
+    }
+    when b == 9 {
+      hold seen = 1
+    }
+    hold i = i + 1
+  }
+  give out
+}
+
+hold wiki_path = "/usr/share/sayanox/wiki/bn.txt"
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-wiki <topic> | list | count | search <word>"
+    show "Offline Bengali-first mini-encyclopedia (50 entries)."
+    show "  <topic>   Article by English slug (dhaka) or Bengali title"
+    show "  list      Print every article title"
+    show "  search w  Titles containing word w"
+    show "  count     Print the number of articles"
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-wiki <topic> | list | count | search <word>"
+  hold done_u = exit(2)
+}
+
+hold content = read_file(wiki_path)
+when len(content) == 0 {
+  show "sayanox-wiki: encyclopedia data not found."
+  show concat("Expected: ", wiki_path)
+  show "Reinstall the sayanox-wiki package."
+  hold done_m = exit(1)
+}
+
+hold action = arg(1)
+hold mode = "lookup"
+when string_eq(action, "list") { hold mode = "list" }
+when string_eq(action, "count") { hold mode = "count" }
+when string_eq(action, "search") { hold mode = "search" }
+
+// Lookup topic: join all arguments (multi-word Bengali titles).
+// Search word: join arguments after "search".
+hold topic = ""
+hold word = ""
+hold ai = 1
+when string_eq(mode, "search") {
+  hold ai = 2
+}
+while ai < argc {
+  hold part = arg(ai)
+  when string_eq(mode, "search") {
+    when len(word) > 0 { hold word = concat(word, " ") }
+    hold word = concat(word, part)
+  } otherwise {
+    when len(topic) > 0 { hold topic = concat(topic, " ") }
+    hold topic = concat(topic, part)
+  }
+  hold ai = ai + 1
+}
+when string_eq(mode, "search") {
+  when len(word) == 0 {
+    show "Usage: sayanox-wiki search <word>"
+    hold done_s = exit(2)
+  }
+}
+
+// Line walk over the data file. State per mode:
+//   count  -- tally headers
+//   list   -- print "slug = title" per header
+//   search -- print matching headers
+//   lookup -- print the matching article (title + body)
+hold rest = content
+hold done = 0
+hold entries = 0
+hold found = 0
+hold matches = 0
+hold in_entry = 0
+while done == 0 {
+  hold idx = tx_index_of(rest, 10)
+  hold line = ""
+  when idx < 0 {
+    hold line = rest
+    hold rest = ""
+  } otherwise {
+    hold line = tx_slice(rest, 0, idx)
+    hold rest = tx_slice(rest, idx + 1, len(rest) - idx - 1)
+  }
+  when tx_starts_with(line, "%% ") == 1 {
+    hold header = tx_slice(line, 3, len(line) - 3)
+    hold slug = wk_field_before(header)
+    hold title = tx_trim(wk_field_after(header))
+    hold entries = entries + 1
+    when string_eq(mode, "count") {
+      hold dummy_c = 0
+    }
+    when string_eq(mode, "list") {
+      show concat(concat(slug, " = "), title)
+    }
+    when string_eq(mode, "search") {
+      when tx_contains(slug, word) == 1 or tx_contains(title, word) == 1 {
+        show concat(concat(slug, " = "), title)
+        hold matches = matches + 1
+      }
+    }
+    when string_eq(mode, "lookup") {
+      when in_entry == 1 {
+        // A new header after our article: article finished, stop.
+        hold done = 1
+      } otherwise {
+        when string_eq(slug, topic) or string_eq(title, topic) {
+          hold found = 1
+          hold in_entry = 1
+          show title
+          show ""
+        }
+      }
+    }
+  } otherwise {
+    when string_eq(mode, "lookup") {
+      when in_entry == 1 {
+        when done == 0 {
+          show line
+        }
+      }
+    }
+  }
+  when idx < 0 {
+    hold done = 1
+  }
+  when string_eq(mode, "lookup") {
+    when found == 1 and in_entry == 1 and idx < 0 {
+      hold dummy_e = 0
+    }
+  }
+}
+
+when string_eq(mode, "count") {
+  show concat("entries: ", numstr(entries))
+}
+when string_eq(mode, "lookup") {
+  when found == 0 {
+    show concat("sayanox-wiki: no article for: ", topic)
+    show "Try 'sayanox-wiki list' or 'sayanox-wiki search <word>'."
+    hold fin = exit(1)
+  }
+}
+when string_eq(mode, "search") {
+  when matches == 0 {
+    show concat("sayanox-wiki: no articles matching: ", word)
+    hold fin3 = exit(1)
+  }
+}
+hold fin2 = exit(0)

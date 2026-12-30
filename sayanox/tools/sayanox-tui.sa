@@ -11,11 +11,31 @@ use "sayanox/stdlib/text.sa"
 use "sayanox/stdlib/proc.sa"
 use "sayanox/stdlib/sysinfo.sa"
 
+// Calculator expression charset for the console prompt: digits,
+// dots, operators and parentheses, plus spaces. The expression is
+// single-quoted when handed to sayanox-calc, so the shell cannot
+// split or expand it.
+make cl_expr_ok(s: str) -> num {
+  hold ok = 1
+  when len(s) == 0 { hold ok = 0 }
+  hold i = 0
+  while i < len(s) {
+    hold b = s[i]
+    hold good = tx_is_digit(b)
+    when b == 46 or b == 43 or b == 45 or b == 42 or b == 47 or b == 37 or b == 40 or b == 41 or b == 32 {
+      hold good = 1
+    }
+    when good == 0 { hold ok = 0 }
+    hold i = i + 1
+  }
+  give ok
+}
+
 hold argc = arg_count()
 when argc > 1 {
   when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
     show "Usage: sayanox-tui"
-    show "Interactive console: fetch, doctor, update, backup, dev, dict, quit."
+    show "Interactive console: fetch, doctor, update, backup, dev, dict, wiki, notes, calc, quit."
     show "Type a command name (or its letter) and press Enter."
     hold done_h = exit(0)
   }
@@ -30,7 +50,7 @@ show concat("OS:       ", osname)
 show concat("Kernel:   ", si_kernel())
 show concat("Hostname: ", si_hostname())
 show concat("User:     ", si_user())
-show "Commands: fetch (f) | doctor (d) | update (u) | backup (b) | dev (v) | dict (x) | shell (s) | quit (q)"
+show "Commands: fetch (f) | doctor (d) | update (u) | backup (b) | dev (v) | dict (x) | wiki (w) | notes (n) | calc (c) | quit (q)"
 
 hold running = 1
 hold empties = 0
@@ -85,9 +105,37 @@ while running == 1 {
         }
       }
     }
+    when string_eq(line, "w") or string_eq(line, "wiki") {
+      hold known = 1
+      hold w3 = write_out("topic> ")
+      hold topic = tx_trim(read_line())
+      when len(topic) > 0 {
+        when tx_free_arg_ok(topic) == 1 {
+          hold c7 = run_command(concat("/usr/bin/sayanox-wiki ", topic))
+        } otherwise {
+          show "sayanox-tui: invalid topic (no spaces, quotes or semicolons)"
+        }
+      }
+    }
+    when string_eq(line, "n") or string_eq(line, "notes") {
+      hold known = 1
+      hold c8 = run_command("/usr/bin/sayanox-notes list")
+    }
+    when string_eq(line, "c") or string_eq(line, "calc") {
+      hold known = 1
+      hold w4 = write_out("expr> ")
+      hold expr = tx_trim(read_line())
+      when len(expr) > 0 {
+        when cl_expr_ok(expr) == 1 {
+          hold c9 = run_command(concat("/usr/bin/sayanox-calc '", concat(expr, "'")))
+        } otherwise {
+          show "sayanox-tui: invalid expression (digits and + - * / % ( ) only)"
+        }
+      }
+    }
     when known == 0 {
       show concat("sayanox-tui: unknown command: ", line)
-      show "Try: fetch doctor update backup dev dict quit (sx shell for the REPL)"
+      show "Try: fetch doctor update backup dev dict wiki notes calc quit (sx shell for the REPL)"
     }
   }
 }
