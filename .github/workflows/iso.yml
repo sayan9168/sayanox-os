@@ -116,23 +116,32 @@ jobs:
             -display none -serial file:qemu-boot.log -monitor none \
             -no-reboot &
           QEMU_PID=$!
+          # systemd's pretty console lines embed ANSI color escapes
+          # between "Reached target" and the unit name, so match
+          # against an escape-stripped copy (and accept the login
+          # prompt as a boot-completed signal too).
           for i in $(seq 1 115); do
-            if grep -q "Reached target Multi-User System" qemu-boot.log 2>/dev/null || grep -q "Reached target Graphical Interface" qemu-boot.log 2>/dev/null; then break; fi
+            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "Reached target multi-user.target"; then break; fi
+            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "Reached target graphical.target"; then break; fi
+            if sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log 2>/dev/null | grep -q "login:"; then break; fi
             if ! kill -0 $QEMU_PID 2>/dev/null; then break; fi
             sleep 5
           done
           kill $QEMU_PID 2>/dev/null || true
           wait $QEMU_PID 2>/dev/null || true
-          echo "----- qemu-boot.log (head) -----"
-          head -50 qemu-boot.log
-          echo "----- qemu-boot.log (tail) -----"
-          tail -50 qemu-boot.log
-          if grep -q "Reached target Multi-User System" qemu-boot.log; then
+          sed 's/\x1b\[[0-9;]*m//g' qemu-boot.log > qemu-boot.plain.log || true
+          echo "----- qemu-boot.plain.log (head) -----"
+          head -50 qemu-boot.plain.log
+          echo "----- qemu-boot.plain.log (tail) -----"
+          tail -50 qemu-boot.plain.log
+          if grep -q "Reached target multi-user.target" qemu-boot.plain.log; then
             echo "BOOT OK: multi-user target reached"
-          elif grep -q "Reached target Graphical Interface" qemu-boot.log; then
+          elif grep -q "Reached target graphical.target" qemu-boot.plain.log; then
             echo "BOOT OK: graphical target reached"
+          elif grep -q "login:" qemu-boot.plain.log; then
+            echo "BOOT OK: login prompt reached"
           else
-            echo "BOOT FAILED: no boot target reached in the serial log"
+            echo "BOOT FAILED: no boot target or login prompt in the serial log"
             exit 1
           fi
 
