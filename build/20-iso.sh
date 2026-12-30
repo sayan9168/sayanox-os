@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # build/20-iso.sh — Sayanox OS Phase 1
-# squashfs + GRUB -> sayanox-0.0.1.iso (live ISO, bootable, + .sha256)
+# squashfs + GRUB -> sayanox-1.0.0.iso (live ISO, bootable, + .sha256)
 #
 # Requirements (build host): root/sudo, mksquashfs, grub-mkrescue, xorriso
 #   grub-efi-amd64-bin on the host makes grub-mkrescue also embed a
@@ -10,7 +10,7 @@
 #   (build/10-branding.sh installs linux-image-amd64 + live-boot).
 #
 # Usage:
-#   sudo ./build/20-iso.sh iso      # build sayanox-0.0.1.iso (+ .sha256)
+#   sudo ./build/20-iso.sh iso      # build sayanox-1.0.0.iso (+ .sha256)
 #   sudo ./build/20-iso.sh check    # check tools
 #
 
@@ -20,7 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 ROOTFS_DIR="${SAX_ROOTFS:-$REPO_ROOT/rootfs}"
 ISO_DIR="$REPO_ROOT/image"
-ISO_FILE="${SAX_ISO:-$REPO_ROOT/sayanox-0.0.1.iso}"
+ISO_FILE="${SAX_ISO:-$REPO_ROOT/sayanox-1.0.0.iso}"
 SHA_FILE="${ISO_FILE}.sha256"
 OVERLAY_DIR="$REPO_ROOT/overlay"
 BRANDING_DIR="$REPO_ROOT/branding"
@@ -223,7 +223,7 @@ EOF
 usage() {
   cat <<EOF
 Usage: $0 {iso|check}
-  iso   - build sayanox-0.0.1.iso (squashfs + GRUB) + .sha256 sidecar
+  iso   - build sayanox-1.0.0.iso (squashfs + GRUB) + .sha256 sidecar
   check - check build environment
 Environment: SAX_ROOTFS, SAX_ISO, SAX_LIVE_USER
 EOF

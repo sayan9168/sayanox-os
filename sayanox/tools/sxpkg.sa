@@ -1,0 +1,146 @@
+// sayanox/tools/sxpkg.sa -- Sayanox OS package manager frontend
+// Installed as: /usr/bin/sxpkg (.deb package: sayanox-sxpkg)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Phase 4: friendly front end over apt-cache/apt-get/dpkg-query.
+// Packages stay .deb only -- sxpkg never introduces a new format and
+// never touches the Debian archives configuration.
+// Exit status: search/info/list -> 0 ok, 1 not found, 2 usage;
+//              install/remove propagate apt-get status (1 if it
+//              could not start).
+
+use "sayanox/stdlib/text.sa"
+use "sayanox/stdlib/proc.sa"
+
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sxpkg search|info|install|remove|list [arguments]"
+    show "  search <term>...    Search packages (apt-cache search)"
+    show "  info <package>      Show package details (apt-cache show)"
+    show "  install <pkg>...    Install packages (apt-get)"
+    show "  remove <pkg>...     Remove packages (apt-get)"
+    show "  list [all]          List installed Sayanox packages (or all)"
+    show "Run install/remove with sudo for system changes."
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sxpkg search|info|install|remove|list [arguments]"
+  hold done_u = exit(2)
+}
+
+hold action = arg(1)
+hold known = 0
+when string_eq(action, "search") { hold known = 1 }
+when string_eq(action, "info") { hold known = 1 }
+when string_eq(action, "install") { hold known = 1 }
+when string_eq(action, "remove") { hold known = 1 }
+when string_eq(action, "list") { hold known = 1 }
+when known == 0 {
+  show concat("sxpkg: unknown action: ", action)
+  show "Usage: sxpkg search|info|install|remove|list [arguments]"
+  hold done_b = exit(2)
+}
+
+// search TERM... -- apt-cache search, terms validated like sx args.
+when string_eq(action, "search") {
+  when argc < 3 {
+    show "Usage: sxpkg search <term>..."
+    hold done_s0 = exit(2)
+  }
+  hold cmd = "apt-cache search"
+  hold i = 2
+  while i < argc {
+    hold a = arg(i)
+    when tx_free_arg_ok(a) == 0 {
+      show concat("sxpkg: invalid search term: ", a)
+      hold done_s1 = exit(2)
+    }
+    hold cmd = concat(cmd, concat(" ", a))
+    hold i = i + 1
+  }
+  hold out = pr_capture(cmd, "/tmp/sayanox-sxpkg.txt")
+  when len(tx_trim(out)) == 0 {
+    show "sxpkg: no packages matched your search."
+    show "Tip: 'sxpkg list' shows the installed Sayanox packages."
+    hold done_s2 = exit(1)
+  }
+  show out
+}
+
+// info PACKAGE -- apt-cache show for one validated package name.
+when string_eq(action, "info") {
+  when argc != 3 {
+    show "Usage: sxpkg info <package>"
+    hold done_i0 = exit(2)
+  }
+  hold pkg = arg(2)
+  when tx_pkgname_ok(pkg) == 0 {
+    show concat("sxpkg: invalid package name: ", pkg)
+    hold done_i1 = exit(2)
+  }
+  hold out2 = pr_capture(concat("apt-cache show ", pkg), "/tmp/sayanox-sxpkg.txt")
+  when len(tx_trim(out2)) == 0 {
+    show concat("sxpkg: package not found: ", pkg)
+    hold done_i2 = exit(1)
+  }
+  show out2
+}
+
+// install/remove PKG... -- apt-get with validated package names.
+when string_eq(action, "install") or string_eq(action, "remove") {
+  when argc < 3 {
+    show concat("Usage: sxpkg ", concat(action, " <package>..."))
+    hold done_g0 = exit(2)
+  }
+  hold verb = "install"
+  when string_eq(action, "remove") { hold verb = "remove" }
+  hold cmd2 = concat("apt-get ", concat(verb, " -y"))
+  hold j = 2
+  while j < argc {
+    hold p = arg(j)
+    when tx_pkgname_ok(p) == 0 {
+      show concat("sxpkg: invalid package name: ", p)
+      hold done_g1 = exit(2)
+    }
+    hold cmd2 = concat(cmd2, concat(" ", p))
+    hold j = j + 1
+  }
+  hold st = run_command(cmd2)
+  hold code = st
+  when code < 0 { hold code = 1 }
+  when code != 0 {
+    show concat("sxpkg: apt-get failed with status ", numstr(code))
+    hold done_g2 = exit(code)
+  }
+  show concat("sxpkg: done (", concat(verb, ")."))
+}
+
+// list [all] -- installed Sayanox packages by default.
+when string_eq(action, "list") {
+  hold allmode = 0
+  when argc > 2 {
+    when string_eq(arg(2), "all") { hold allmode = 1 }
+    when string_eq(arg(2), "all") or string_eq(arg(2), "--help") {
+      hold dummy = 0
+    } otherwise {
+      show "Usage: sxpkg list [all]"
+      hold done_l0 = exit(2)
+    }
+  }
+  when allmode == 1 {
+    hold outall = pr_capture("dpkg-query -W", "/tmp/sayanox-sxpkg.txt")
+    show outall
+  } otherwise {
+    show "Installed Sayanox packages:"
+    hold out3 = pr_capture("dpkg-query -W 'sayanox-*' 2>/dev/null", "/tmp/sayanox-sxpkg.txt")
+    when len(tx_trim(out3)) == 0 {
+      show "(none -- install sayanox-sx to get the full tool set)"
+    } otherwise {
+      show out3
+    }
+    hold cnt = tx_count_lines(out3)
+    show concat("Sayanox packages installed: ", numstr(cnt))
+    show "Tip: 'sxpkg list all' lists every installed package."
+  }
+}

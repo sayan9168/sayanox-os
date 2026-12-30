@@ -1,0 +1,72 @@
+.TH SXPKG 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sxpkg \- Sayanox OS package manager frontend
+.SH SYNOPSIS
+.B sxpkg search
+.IR term " ..."
+.br
+.B sxpkg info
+.IR package
+.br
+.B sxpkg install
+.IR package " ..."
+.br
+.B sxpkg remove
+.IR package " ..."
+.br
+.B sxpkg list
+.RI [ all ]
+.SH DESCRIPTION
+.B sxpkg
+is a friendly front end over Debian's package tools
+.RI ( apt-cache (8),
+.BR apt-get (8),
+.BR dpkg-query (1)).
+It is the Phase 4 package manager frontend of Sayanox OS.
+.TP
+.B search
+Search the package archives with apt-cache search.
+.TP
+.B info
+Show the apt-cache record for one package.
+.TP
+.B install
+Install packages with apt-get (needs root privileges).
+.TP
+.B remove
+Remove packages with apt-get (needs root privileges).
+.TP
+.B list
+List the installed Sayanox packages and their count.
+.B list all
+lists every installed package.
+.PP
+Packages stay in .deb format only; sxpkg never introduces a new
+package format and never modifies the Debian archive configuration.
+Package names are validated before they reach the shell.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH EXIT STATUS
+.TP
+.B 0
+Success (search found matches, info/list printed, apt-get ok).
+.TP
+.B 1
+Not found (search/info), or apt-get could not be started.
+.TP
+.B 2
+Usage error (missing/unknown action, invalid package name).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-install (8),
+.BR sayanox-update (8),
+.BR apt-get (8),
+.BR apt-cache (8),
+.BR dpkg-query (1)
+.SH VERSION
+Sayanox OS 1.0.0 (Phase 4). Written in Sayanox (.sa).

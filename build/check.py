@@ -50,6 +50,10 @@ REQUIRED = [
     "sayanox/tools/sayanox-backup.sa",
     "sayanox/tools/sayanox-driver.sa",
     "sayanox/tools/sayanox-dev.sa",
+    "sayanox/tools/sxpkg.sa",
+    "sayanox/tools/sayanox-tui.sa",
+    "sayanox/tools/sayanox-dict.sa",
+    "sayanox/tools/sayanox-about.sa",
     "sayanox/stdlib/text.sa",
     "sayanox/stdlib/proc.sa",
     "sayanox/stdlib/sysinfo.sa",
@@ -62,6 +66,10 @@ REQUIRED = [
     "sayanox/man/sayanox-backup.8",
     "sayanox/man/sayanox-driver.8",
     "sayanox/man/sayanox-dev.8",
+    "sayanox/man/sxpkg.8",
+    "sayanox/man/sayanox-tui.8",
+    "sayanox/man/sayanox-dict.8",
+    "sayanox/man/sayanox-about.8",
     "overlay/usr/share/man/man8/sx.8.gz",
     "overlay/usr/share/man/man8/sayanox-fetch.8.gz",
     "overlay/usr/share/man/man8/sayanox-welcome.8.gz",
@@ -71,6 +79,11 @@ REQUIRED = [
     "overlay/usr/share/man/man8/sayanox-backup.8.gz",
     "overlay/usr/share/man/man8/sayanox-driver.8.gz",
     "overlay/usr/share/man/man8/sayanox-dev.8.gz",
+    "overlay/usr/share/man/man8/sxpkg.8.gz",
+    "overlay/usr/share/man/man8/sayanox-tui.8.gz",
+    "overlay/usr/share/man/man8/sayanox-dict.8.gz",
+    "overlay/usr/share/man/man8/sayanox-about.8.gz",
+    "overlay/usr/share/sayanox/dict/bn-en.txt",
     "editors/vscode/sayanox.tmLanguage.json",
     "editors/vim/syntax/sayanox.vim",
     "packages/repo/aptly.conf",
@@ -205,7 +218,12 @@ def main():
                     fail("manifest lists sayanox-stdlib but sayanox/stdlib/*.sa is missing")
                 continue
             if name.startswith("sayanox-"):
-                base = "sx" if name == "sayanox-sx" else name
+                if name == "sayanox-sx":
+                    base = "sx"
+                elif name == "sayanox-sxpkg":
+                    base = "sxpkg"
+                else:
+                    base = name
                 if not (ROOT / f"sayanox/tools/{base}.sa").is_file():
                     fail(f"manifest package {name} has no source sayanox/tools/{base}.sa")
 

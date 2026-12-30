@@ -101,6 +101,25 @@ when tx_starts_with(idtext, "uid=0") == 1 {
   hold warned = warned + 1
 }
 
+// 9. Bengali font (warning only: Bengali support is optional).
+hold bnfont = pr_capture("dpkg-query -W fonts-noto-bengali 2>/dev/null", "/tmp/sayanox-doctor-bn.txt")
+when tx_contains(bnfont, "install ok installed") == 1 {
+  show "[OK]   Bengali font present (fonts-noto-bengali)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] Bengali font not installed (optional: fonts-noto-bengali)"
+  hold warned = warned + 1
+}
+
+// 10. Offline dictionary (warning only: optional Phase 4 feature).
+when path_kind("/usr/share/sayanox/dict/bn-en.txt") == 1 {
+  show "[OK]   Offline Bengali dictionary present (sx dict)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] Offline dictionary not found (optional: sayanox-dict package)"
+  hold warned = warned + 1
+}
+
 show "-----------------"
 hold sum = concat("passed: ", numstr(passed))
 hold sum = concat(sum, "  warned: ")

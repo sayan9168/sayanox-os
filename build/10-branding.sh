@@ -18,6 +18,13 @@
 #   SAX_INSTALLER        calamares (default, Plasma only) or none (Phase 3)
 #                        Live ISO only — the installer (Phase 3) sets real
 #                        credentials on the installed system.
+#   SAX_PROFILE          standard (default) or low (Phase 4 low-spec:
+#                        text-mode defaults unless SAX_DESKTOP/SAX_INSTALLER
+#                        are set explicitly)
+#   SAX_BENGALI=1        Also install the Bengali IME (fcitx5-bengali) and
+#                        TTS (espeak-ng) and generate bn_IN.UTF-8 (Phase 4).
+#                        Default locale stays en_US.UTF-8 either way;
+#                        fonts-noto-bengali is always included.
 #   SAX_PACKAGES_DIR     Directory with built sayanox-* .deb packages
 #                        (default: build/packages; Phase 2, optional)
 #
@@ -32,6 +39,20 @@ BRANDING_DIR="$REPO_ROOT/branding"
 
 DESKTOP="${SAX_DESKTOP:-plasma}"
 INSTALLER="${SAX_INSTALLER:-calamares}"
+PROFILE="${SAX_PROFILE:-standard}"
+BENGALI="${SAX_BENGALI:-0}"
+case "$PROFILE" in
+  standard|low) ;;
+  *) echo "!! SAX_PROFILE must be 'standard' or 'low' (got: $PROFILE)" >&2; exit 1 ;;
+esac
+case "$BENGALI" in
+  0|1) ;;
+  *) echo "!! SAX_BENGALI must be 0 or 1 (got: $BENGALI)" >&2; exit 1 ;;
+esac
+# Phase 4 low-spec profile: text-mode defaults (explicit SAX_DESKTOP /
+# SAX_INSTALLER still win).
+if [ "$PROFILE" = "low" ] && [ -z "${SAX_DESKTOP:-}" ]; then DESKTOP="none"; fi
+if [ "$PROFILE" = "low" ] && [ -z "${SAX_INSTALLER:-}" ]; then INSTALLER="none"; fi
 LIVE_USER="${SAX_LIVE_USER:-sayanox}"
 LIVE_PASSWORD="${SAX_LIVE_PASSWORD:-$LIVE_USER}"
 
@@ -238,9 +259,18 @@ EOF
     return 1
   fi
 
+  # --- Phase 4: optional Bengali IME/TTS (default locale stays en_US) ---
+  if [ "$BENGALI" = "1" ]; then
+    step "8c. Bengali support (fcitx5 IME + espeak-ng TTS, bn_IN.UTF-8)"
+    if ! chroot "$ROOTFS_DIR" /bin/sh -c 'apt-get install -y -qq fcitx5 fcitx5-bengali espeak-ng && locale-gen bn_IN.UTF-8'; then
+      err "Failed to install Bengali IME/TTS packages or generate bn_IN.UTF-8"
+      return 1
+    fi
+  fi
+
   step "Branding complete: $ROOTFS_DIR"
   echo "   Live user: $LIVE_USER / password: $LIVE_PASSWORD (autologin on by default with SAX_DESKTOP=plasma)"
-  echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-0.2.0.iso)"
+  echo "   Next step: sudo ./build/20-iso.sh iso  (squashfs + GRUB -> sayanox-1.0.0.iso)"
 }
 
 usage() {

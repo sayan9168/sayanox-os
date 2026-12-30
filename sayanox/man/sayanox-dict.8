@@ -1,0 +1,57 @@
+.TH SAYANOX-DICT 8 "December 2026" "Sayanox OS 1.0" "System Administration"
+.SH NAME
+sayanox-dict \- offline English-Bengali dictionary
+.SH SYNOPSIS
+.B sayanox-dict
+.IR word
+.br
+.B sayanox-dict list
+.br
+.B sayanox-dict count
+.SH DESCRIPTION
+.B sayanox-dict
+looks words up in a small offline English-Bengali dictionary
+shipped as data in
+.IR /usr/share/sayanox/dict/bn-en.txt
+(TAB-separated fields: english, romanized, Bengali script).
+Lookups work in both directions: give an English word to get the
+Bengali script and its romanization, or give a romanized/Bengali
+word to get the English headword.
+.TP
+.B list
+Print every dictionary entry.
+.TP
+.B count
+Print the number of entries.
+.PP
+The dictionary is content for the optional Bengali language
+feature (Phase 4); it does not change the default boot locale,
+which stays en_US.UTF-8. The shipped wordlist is a starter set of
+common words and is expected to grow.
+.SH OPTIONS
+.TP
+.B \-\-help
+Print usage information and exit.
+.TP
+.B \-h
+Same as \-\-help.
+.SH FILES
+.TP
+.I /usr/share/sayanox/dict/bn-en.txt
+Dictionary data (shipped by the sayanox-dict package and the
+base overlay).
+.SH EXIT STATUS
+.TP
+.B 0
+Entry found (or list/count printed).
+.TP
+.B 1
+No entry for the word, or dictionary data missing.
+.TP
+.B 2
+Usage error (no arguments).
+.SH SEE ALSO
+.BR sx (8),
+.BR sayanox-doctor (8)
+.SH VERSION
+Sayanox OS 1.0.0 (Phase 4). Written in Sayanox (.sa).

@@ -1,0 +1,166 @@
+// sayanox/tools/sayanox-dict.sa -- offline English-Bengali dictionary
+// Installed as: /usr/bin/sayanox-dict (.deb package: sayanox-dict)
+// Build: build/30-packages.sh build (gen2 lane). See sayanox/README.md.
+// Phase 4: offline dictionary shipped as data
+// (/usr/share/sayanox/dict/bn-en.txt, TAB-separated fields:
+//  english <TAB> romanized <TAB> bengali-script).
+// Lookups work in both directions (English -> Bengali, and
+// romanized/Bengali -> English). The data file is content for an
+// optional language feature; boot/UI text stays English-only.
+// Exit status: 0 = found, 1 = not found / data file missing, 2 = usage.
+
+use "sayanox/stdlib/text.sa"
+
+make df_field_before(s: str) -> str {
+  hold out = ""
+  hold i = 0
+  while i < len(s) {
+    hold b = s[i]
+    when b == 9 {
+      hold i = len(s)
+    } otherwise {
+      hold out = concat(out, chr(b))
+      hold i = i + 1
+    }
+  }
+  give out
+}
+
+make df_field_after(s: str) -> str {
+  hold out = ""
+  hold i = 0
+  hold seen = 0
+  while i < len(s) {
+    hold b = s[i]
+    when seen == 1 {
+      hold out = concat(out, chr(b))
+    }
+    when b == 9 {
+      hold seen = 1
+    }
+    hold i = i + 1
+  }
+  give out
+}
+
+make df_index_sub(h: str, nd: str) -> num {
+  hold n = len(nd)
+  hold limit = len(h) - n
+  hold i = 0
+  hold found = -1
+  while i <= limit {
+    when found < 0 {
+      hold seg = tx_slice(h, i, n)
+      when string_eq(seg, nd) == 1 {
+        hold found = i
+      }
+    }
+    hold i = i + 1
+  }
+  give found
+}
+
+make df_line_around(h: str, idx: num) -> str {
+  hold nl = chr(10)
+  hold start = idx
+  hold done = 0
+  while done == 0 {
+    when start == 0 {
+      hold done = 1
+    } otherwise {
+      hold b = h[start - 1]
+      when string_eq(chr(b), nl) == 1 {
+        hold done = 1
+      } otherwise {
+        hold start = start - 1
+      }
+    }
+  }
+  hold end = idx
+  hold done2 = 0
+  while done2 == 0 {
+    when end >= len(h) {
+      hold done2 = 1
+    } otherwise {
+      hold b2 = h[end]
+      when string_eq(chr(b2), nl) == 1 {
+        hold done2 = 1
+      } otherwise {
+        hold end = end + 1
+      }
+    }
+  }
+  give tx_slice(h, start, end - start)
+}
+
+make df_show_line(line: str) -> num {
+  hold en = df_field_before(line)
+  hold rest = df_field_after(line)
+  hold roman = df_field_before(rest)
+  hold bn = tx_trim(df_field_after(rest))
+  show concat(concat(en, " = "), bn)
+  show concat("romanized: ", roman)
+  give 1
+}
+
+hold dict_path = "/usr/share/sayanox/dict/bn-en.txt"
+hold tab = chr(9)
+hold nl = chr(10)
+hold argc = arg_count()
+when argc > 1 {
+  when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
+    show "Usage: sayanox-dict <word> | list | count"
+    show "Offline English-Bengali dictionary (Phase 4)."
+    show "  <word>   Look up an English, romanized or Bengali word"
+    show "  list     Print every dictionary entry"
+    show "  count    Print the number of entries"
+    hold done_h = exit(0)
+  }
+}
+when argc < 2 {
+  show "Usage: sayanox-dict <word> | list | count"
+  hold done_u = exit(2)
+}
+
+hold content = read_file(dict_path)
+when len(content) == 0 {
+  show "sayanox-dict: dictionary data not found."
+  show concat("Expected: ", dict_path)
+  show "Reinstall the sayanox-dict package."
+  hold done_m = exit(1)
+}
+
+hold action = arg(1)
+when string_eq(action, "count") {
+  show concat("entries: ", numstr(tx_count_lines(content)))
+}
+when string_eq(action, "list") {
+  show content
+}
+when string_eq(action, "count") or string_eq(action, "list") {
+  hold dum = 0
+} otherwise {
+  hold word = action
+  hold line = tx_line_with(content, concat(word, tab))
+  when len(line) > 0 {
+    hold shown = df_show_line(line)
+  } otherwise {
+    hold needle = concat(tab, concat(word, tab))
+    hold idx = df_index_sub(content, needle)
+    when idx >= 0 {
+      hold rline = df_line_around(content, idx)
+      hold shown2 = df_show_line(rline)
+    } otherwise {
+      hold needle2 = concat(tab, concat(word, nl))
+      hold idx2 = df_index_sub(content, needle2)
+      when idx2 >= 0 {
+        hold rline2 = df_line_around(content, idx2)
+        hold shown3 = df_show_line(rline2)
+      } otherwise {
+        show concat("sayanox-dict: no entry for: ", word)
+        show "Try 'sayanox-dict list' to browse the dictionary."
+        hold done_n = exit(1)
+      }
+    }
+  }
+}
