@@ -117,7 +117,7 @@ jobs:
             -no-reboot &
           QEMU_PID=$!
           for i in $(seq 1 115); do
-            if grep -q "Reached target" qemu-boot.log 2>/dev/null; then break; fi
+            if grep -q "Reached target Multi-User System" qemu-boot.log 2>/dev/null || grep -q "Reached target Graphical Interface" qemu-boot.log 2>/dev/null; then break; fi
             if ! kill -0 $QEMU_PID 2>/dev/null; then break; fi
             sleep 5
           done
