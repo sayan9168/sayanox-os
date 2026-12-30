@@ -84,6 +84,82 @@ jobs:
           set -o pipefail
           make iso 2>&1 | tee iso-build.log
 
+      - name: Verify ISO (checksum + contents)
+        run: |
+          ls -lh sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256
+          sha256sum -c sayanox-1.0.0.iso.sha256
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /boot/grub/grub.cfg /tmp/grub.cfg >/dev/null
+          grep -q "Sayanox OS (Live)" /tmp/grub.cfg && echo "grub.cfg OK"
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/vmlinuz >/dev/null
+          test -s /tmp/vmlinuz && echo "kernel OK"
+
+      # Boot the ISO kernel+initrd in QEMU against the ISO itself
+      # (direct kernel boot; GRUB boot is covered by the grub.cfg
+      # check above) and require systemd to reach a boot target in
+      # the serial log. KVM when the runner offers it, else TCG.
+      # The log is polled so a fast boot finishes early, a guest
+      # exit (panic/reboot) ends the wait promptly, and slow TCG
+      # boots still get up to ~10 minutes.
+      - name: Boot-smoke test the ISO in QEMU (serial log)
+        run: |
+          mkdir -p /tmp/bootcheck
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/bootcheck/vmlinuz >/dev/null
+          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/initrd.img /tmp/bootcheck/initrd.img >/dev/null
+          ls -lh /tmp/bootcheck
+          rm -f qemu-boot.log
+          timeout --signal=KILL 600 qemu-system-x86_64 \
+            -m 3072 -smp 2 -cpu max -machine accel=kvm:tcg \
+            -kernel /tmp/bootcheck/vmlinuz \
+            -initrd /tmp/bootcheck/initrd.img \
+            -append "boot=live components username=sayanox hostname=sayanox console=tty0 console=ttyS0,115200n8" \
+            -cdrom "$GITHUB_WORKSPACE/sayanox-1.0.0.iso" \
+            -display none -serial file:qemu-boot.log -monitor none \
+            -no-reboot &
+          QEMU_PID=$!
+          for i in $(seq 1 115); do
+            if grep -q "Reached target" qemu-boot.log 2>/dev/null; then break; fi
+            if ! kill -0 $QEMU_PID 2>/dev/null; then break; fi
+            sleep 5
+          done
+          kill $QEMU_PID 2>/dev/null || true
+          wait $QEMU_PID 2>/dev/null || true
+          echo "----- qemu-boot.log (head) -----"
+          head -50 qemu-boot.log
+          echo "----- qemu-boot.log (tail) -----"
+          tail -50 qemu-boot.log
+          if grep -q "Reached target Multi-User System" qemu-boot.log; then
+            echo "BOOT OK: multi-user target reached"
+          elif grep -q "Reached target Graphical Interface" qemu-boot.log; then
+            echo "BOOT OK: graphical target reached"
+          else
+            echo "BOOT FAILED: no boot target reached in the serial log"
+            exit 1
+          fi
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sayanox-1.0.0-iso
+          path: |
+            sayanox-1.0.0.iso
+            sayanox-1.0.0.iso.sha256
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          echo "Publishing release $tag"
+          gh release create "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 \
+            --title "Sayanox OS 1.0.0" \
+            --notes "Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares installer). Verify with: sha256sum -c sayanox-1.0.0.iso.sha256. Built by the Build ISO workflow from commit $(git rev-parse --short HEAD). If the release asset is unavailable (2 GB limit), download the workflow artifact of the same run name." \
+          || gh release upload "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 --clobber
+
+      # Diagnostics upload/report live at the very end so they see
+      # every stage's log (including qemu-boot.log from the
+      # boot-smoke step) and failure() reflects any earlier step.
       - name: Upload build logs (diagnostics)
         if: always()
         uses: actions/upload-artifact@v4
@@ -122,62 +198,3 @@ jobs:
           gh issue create \
             --title "ISO build failure diagnostics (run $GITHUB_RUN_ID)" \
             --body-file failure-report.md
-
-      - name: Verify ISO (checksum + contents)
-        run: |
-          ls -lh sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256
-          sha256sum -c sayanox-1.0.0.iso.sha256
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /boot/grub/grub.cfg /tmp/grub.cfg >/dev/null
-          grep -q "Sayanox OS (Live)" /tmp/grub.cfg && echo "grub.cfg OK"
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/vmlinuz >/dev/null
-          test -s /tmp/vmlinuz && echo "kernel OK"
-
-      # Boot the ISO kernel+initrd in QEMU against the ISO itself
-      # (direct kernel boot; GRUB boot is covered by the grub.cfg
-      # check above) and require systemd to reach a boot target in
-      # the serial log. KVM when the runner offers it, else TCG.
-      - name: Boot-smoke test the ISO in QEMU (serial log)
-        run: |
-          mkdir -p /tmp/bootcheck
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/vmlinuz /tmp/bootcheck/vmlinuz >/dev/null
-          xorriso -osirrox on -indev sayanox-1.0.0.iso -extract /live/initrd.img /tmp/bootcheck/initrd.img >/dev/null
-          ls -lh /tmp/bootcheck
-          timeout --signal=KILL 420 qemu-system-x86_64 \
-            -m 3072 -smp 4 -machine accel=kvm:tcg \
-            -kernel /tmp/bootcheck/vmlinuz \
-            -initrd /tmp/bootcheck/initrd.img \
-            -append "boot=live components username=sayanox hostname=sayanox console=tty0 console=ttyS0,115200n8" \
-            -cdrom "$GITHUB_WORKSPACE/sayanox-1.0.0.iso" \
-            -display none -serial file:qemu-boot.log -monitor none \
-            -no-reboot || true
-          echo "----- qemu-boot.log (tail) -----"
-          tail -50 qemu-boot.log
-          if grep -q "Reached target Multi-User System" qemu-boot.log; then
-            echo "BOOT OK: multi-user target reached"
-          elif grep -q "Reached target Graphical Interface" qemu-boot.log; then
-            echo "BOOT OK: graphical target reached"
-          else
-            echo "BOOT FAILED: no boot target reached in the serial log"
-            exit 1
-          fi
-
-      - name: Upload ISO artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sayanox-1.0.0-iso
-          path: |
-            sayanox-1.0.0.iso
-            sayanox-1.0.0.iso.sha256
-          retention-days: 90
-
-      - name: Publish GitHub Release
-        if: github.event_name == 'push' || inputs.publish_release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${{ inputs.tag || github.ref_name }}"
-          echo "Publishing release $tag"
-          gh release create "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 \
-            --title "Sayanox OS 1.0.0" \
-            --notes "Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares installer). Verify with: sha256sum -c sayanox-1.0.0.iso.sha256. Built by the Build ISO workflow from commit $(git rev-parse --short HEAD). If the release asset is unavailable (2 GB limit), download the workflow artifact of the same run name." \
-          || gh release upload "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 --clobber
