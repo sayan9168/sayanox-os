@@ -6,7 +6,7 @@ Planned contents:
 - ime/          — Bengali input method (IBus/Fcitx5)
 - tts/          — Bengali text-to-speech
 - dictionary/   — offline Bengali dictionary + Wikipedia mirror
-- fonts/        — Bengali fonts (fonts-noto-bengali, already in Phase 1)
+- fonts/        — Bengali fonts (fonts-lohit-beng-bengali, already in Phase 1)
 
 Hard constraints:
 - Bengali is an OPTIONAL feature — not the boot default

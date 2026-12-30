@@ -44,7 +44,7 @@ Each `build/*.sh` script takes a single subcommand and requires a Debian 13 host
 
 - `en_US.UTF-8` — system default (`LANG`); everything in English at boot
 - `bn_IN.UTF-8` — available but not default (Bangla kept only as an optional locale)
-- Font: `fonts-noto-bengali` (installed, not forced)
+- Font: `fonts-lohit-beng-bengali` (installed, not forced)
 
 ## 6. Boot & Branding
 
