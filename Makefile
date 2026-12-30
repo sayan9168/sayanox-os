@@ -40,16 +40,16 @@ help:
 phase1: bootstrap branding iso
 
 bootstrap:
-	sudo SAX_ROOTFS=$(SAX_ROOTFS) ./build/00-debootstrap.sh bootstrap
+	sudo env SAX_ROOTFS=$(SAX_ROOTFS) ./build/00-debootstrap.sh bootstrap
 
 branding:
-	sudo SAX_ROOTFS=$(SAX_ROOTFS) ./build/10-branding.sh apply
+	sudo env SAX_ROOTFS=$(SAX_ROOTFS) ./build/10-branding.sh apply
 
 iso:
-	sudo SAX_ROOTFS=$(SAX_ROOTFS) ./build/20-iso.sh iso
+	sudo env SAX_ROOTFS=$(SAX_ROOTFS) ./build/20-iso.sh iso
 
 image:
-	sudo SAX_ROOTFS=$(SAX_ROOTFS) ./build/00-debootstrap.sh image
+	sudo env SAX_ROOTFS=$(SAX_ROOTFS) ./build/00-debootstrap.sh image
 
 phase2: check packages
 
