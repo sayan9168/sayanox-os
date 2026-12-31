@@ -132,14 +132,18 @@ jobs:
             # Ubuntu's shim-signed/grub packages. The verify step's
             # sbverify Microsoft-signature gate protects integrity.
             mkdir -p /tmp/debian-sb/root
-            for spec in "s/shim-signed shim-signed" "g/grub2 grub-efi-amd64-signed"; do
-              set -- $spec
-              dir="$1"; name="$2"
-              file="$(curl -fsSL "http://deb.debian.org/debian/pool/main/$dir/" | grep -oE "${name}_[^\"]*_amd64\.deb" | sort -V | tail -n 1)"
-              test -n "$file"
+            curl -fsSL --retry 3 -o /tmp/trixie-packages.gz \
+              http://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.gz
+            gzip -dc /tmp/trixie-packages.gz > /tmp/trixie-packages.txt
+            for name in shim-signed grub-efi-amd64-signed; do
+              file="$(awk -v pkg="$name" '/^Package: /{p=($2==pkg)} /^Filename: /{if(p) print $2}' /tmp/trixie-packages.txt | head -n 1)" || true
+              if [ -z "$file" ]; then
+                echo "::error::could not resolve $name in trixie Packages index"
+                exit 1
+              fi
               echo "fetching $name -> $file"
-              curl -fsSL --retry 3 -o "/tmp/debian-sb/$file" "http://deb.debian.org/debian/pool/main/$dir/$file"
-              echo "package: $(dpkg-deb -f "/tmp/debian-sb/$file" Package) $(dpkg-deb -f "/tmp/debian-sb/$file" Version)"
+              curl -fsSL --retry 3 -o "/tmp/debian-sb/$(basename "$file")" "http://deb.debian.org/debian/$file"
+              echo "package: $(dpkg-deb -f "/tmp/debian-sb/$(basename "$file")" Package) $(dpkg-deb -f "/tmp/debian-sb/$(basename "$file")" Version)"
             done
             ls -lh /tmp/debian-sb/*.deb
             for d in /tmp/debian-sb/*.deb; do dpkg-deb -x "$d" /tmp/debian-sb/root; done
