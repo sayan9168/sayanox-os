@@ -122,20 +122,40 @@ jobs:
           # runs 52830137206/52838499914. Trusted: yes is safe here
           # -- the verify step below cryptographically requires a
           # Microsoft signature on BOOTX64.EFI via sbverify.
-          printf '%s\n' 'Types: deb' 'URIs: http://deb.debian.org/debian' 'Suites: trixie' 'Components: main' 'Architectures: amd64' 'Trusted: yes' \
-            | sudo tee /etc/apt/sources.list.d/debian-trixie.sources >/dev/null
-          sudo apt-get update -o Acquire::AllowInsecureRepositories=true
-          mkdir -p /tmp/debian-sb/root
-          ( cd /tmp/debian-sb && apt-get download -t trixie shim-signed grub-efi-amd64-signed )
-          ls -lh /tmp/debian-sb/*.deb
-          for d in /tmp/debian-sb/*.deb; do dpkg-deb -x "$d" /tmp/debian-sb/root; done
-          ls -lh /tmp/debian-sb/root/usr/lib/shim/shimx64.efi.signed \
-                 /tmp/debian-sb/root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed
-          sudo env SAX_ROOTFS="$PWD/rootfs" SAX_SECURE_BOOT=1 \
-            SAX_ISO="$PWD/sayanox-1.0.0-secureboot.iso" \
-            SAX_SHIM_EFI="/tmp/debian-sb/root/usr/lib/shim/shimx64.efi.signed" \
-            SAX_SGRUB_EFI="/tmp/debian-sb/root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" \
-            ./build/20-iso.sh iso 2>&1 | tee secureboot-iso-build.log
+          # Everything is tee'd so a download failure is diagnosable
+          # from the diagnostics artifact/issue (run 52902077946
+          # failed before the old tee started).
+          {
+            printf '%s\n' 'Types: deb' 'URIs: http://deb.debian.org/debian' 'Suites: trixie' 'Components: main' 'Architectures: amd64' 'Trusted: yes' \
+              | sudo tee /etc/apt/sources.list.d/debian-trixie.sources >/dev/null
+            sudo apt-get update -o Acquire::AllowInsecureRepositories=true || true
+            mkdir -p /tmp/debian-sb/root
+            ( cd /tmp/debian-sb && apt-get download -t trixie shim-signed grub-efi-amd64-signed ) || true
+            if ! ls /tmp/debian-sb/*.deb >/dev/null 2>&1; then
+              echo "apt download empty/failed -- falling back to direct pool fetch"
+              for spec in "s/shim-signed shim-signed" "g/grub2 grub-efi-amd64-signed"; do
+                set -- $spec
+                dir="$1"; name="$2"
+                file="$(curl -fsSL "http://deb.debian.org/debian/pool/main/$dir/" | grep -oE "${name}_[^\"]*_amd64\.deb" | sort -V | tail -n 1)"
+                test -n "$file"
+                echo "fetching $dir/$file"
+                curl -fsSL -o "/tmp/debian-sb/$file" "http://deb.debian.org/debian/pool/main/$dir/$file"
+              done
+            fi
+            ls -lh /tmp/debian-sb/*.deb
+            for d in /tmp/debian-sb/*.deb; do dpkg-deb -x "$d" /tmp/debian-sb/root; done
+            SHIM_EFI="$(find /tmp/debian-sb/root -name 'shimx64.efi.signed' | head -n 1)"
+            SGRUB_EFI="$(find /tmp/debian-sb/root -name 'grubx64.efi.signed' | head -n 1)"
+            echo "SHIM_EFI=$SHIM_EFI"
+            echo "SGRUB_EFI=$SGRUB_EFI"
+            test -n "$SHIM_EFI" && test -n "$SGRUB_EFI"
+            ls -lh "$SHIM_EFI" "$SGRUB_EFI"
+            sudo env SAX_ROOTFS="$PWD/rootfs" SAX_SECURE_BOOT=1 \
+              SAX_ISO="$PWD/sayanox-1.0.0-secureboot.iso" \
+              SAX_SHIM_EFI="$SHIM_EFI" \
+              SAX_SGRUB_EFI="$SGRUB_EFI" \
+              ./build/20-iso.sh iso
+          } 2>&1 | tee secureboot-iso-build.log
 
       - name: Verify Secure Boot ISO (checksum + Microsoft signature)
         run: |
