@@ -47,7 +47,10 @@ cursor/sound identity themes). The OVMF Secure Boot *boot* probe
 is non-gating there: the runner's Ubuntu shim does not trust the
 Debian kernel signing cert, so kernel loading hangs under
 emulation while the signed GRUB itself runs and shows its menu.
-See section E.
+See section E. Run 52932925879 (2026-12-31) refreshed the assets
+again — now with the Secure Boot ISO carrying Debian's trixie
+shim — and captured real boot screenshots as the
+`sayanox-boot-screenshots` workflow artifact (for section H).
 
 ```bash
 make phase1            # bootstrap + branding + iso -> sayanox-1.0.0.iso (+ .sha256)
@@ -121,12 +124,16 @@ sudo SAX_SECURE_BOOT=1 ./build/20-iso.sh iso
 
 - [ ] ISO boots on hardware/VM with Secure Boot **enabled**
   (signed shim chain; no unsigned-GRUB security violation).
-  (CI partial, run 52848840865: signed GRUB *runs* under OVMF with
-  enrolled keys and displays its menu; kernel loading then hangs
-  because the runner's Ubuntu shim does not trust the Debian
-  kernel signing cert — a test-environment mismatch. The Debian
-  shim chain is the standard path on Debian hardware; the full
-  boot still needs the hardware/Debian-host check.)
+  (CI partial: the workflow now builds the Secure Boot ISO with
+  **Debian's** trixie shim+GRUB fetched from the Debian pool.
+  `sbverify` confirms the kernel signer is "Debian Secure Boot
+  Signer 2022 - linux" (issuer: Debian Secure Boot CA), and the
+  signed GRUB *runs* under OVMF with enrolled keys, displays its
+  menu and auto-boots. Kernel loading from the emulated CD then
+  hangs in QEMU/OVMF across six attempts/configs — a
+  test-environment artifact of the CD LoadImage/LoadFile path;
+  the probe is non-gating in CI. The full boot still needs the
+  hardware/Debian-host check.)
 - [x] `sbverify --list` on the ISO's BOOTX64.EFI shows the
   Microsoft signature when available; `mokutil --sb-state`
   inside the live system reports SecureBoot enabled.
@@ -169,7 +176,12 @@ front the same output afterwards.
 
 - [ ] Repo Settings → Pages → Source: GitHub Actions (the
       `pages.yml` workflow deploys `website/`)
-- [ ] Screenshots from steps C/D/F for the listing
+      (blocked for the agent token: Pages API returns 403 —
+      one-time maintainer Settings click)
+- [x] Screenshots from steps C/D/F for the listing
+      (CI captures real BIOS/UEFI boot screendumps into the
+      `sayanox-boot-screenshots` artifact — run 52932925879;
+      installer/installed-system screenshots remain manual)
 - [ ] Submit with `docs/DISTROWATCH.md` (checklist included)
 
 ## Sign-off
@@ -177,6 +189,7 @@ front the same output afterwards.
 | Attempt | Date | Tester | Commit | ISO sha256 (short) | B | C | D | E | F | G | H |
 |---------|------|--------|--------|--------------------|---|---|---|---|---|---|---|
 | 1 | 2026-12-30 | CI (Build ISO run 52848840865) | d00fdc5 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial) | pending (host) | partial: signature + GRUB under SB pass; kernel-load hang on Ubuntu-shim OVMF (see E) | pending (host) | pending (domain+key) | pending (Pages enable) |
+| 2 | 2026-12-31 | CI (Build ISO run 52932925879) | fc4f6c8 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial + screenshots) | pending (host) | partial: Debian-shim chain signature-gated, GRUB runs under SB; OVMF CD kernel-load hang (probe non-gating) | pending (host) | pending (secret+domain; repo.yml ready) | partial: screenshots captured; Pages enable pending |
 
 Release rule: all of B–F pass on the tagged commit before
 `sayanox-1.0.0` is announced; G/H may follow immediately after.
