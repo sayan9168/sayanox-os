@@ -24,6 +24,8 @@
 #   SAX_QEMU_MEMORY    VM RAM in MiB (default 3072)
 #   SAX_QEMU_SMP       vCPUs (default 2)
 #   SAX_OVMF_CODE / SAX_OVMF_VARS   Explicit firmware paths (override)
+#   SAX_QEMU_SCREENDUMP=1           Also grab <mode>.ppm via the QEMU
+#                                   monitor once boot succeeds
 #
 # Logs land in <workdir>/<mode>.log (+ ANSI-stripped <mode>.plain.log).
 
@@ -89,16 +91,27 @@ stop_vm() {
 
 run_vm() {
   # $@ = extra qemu args; uses the globals MODE/ISO/RAW_LOG.
+  # SAX_QEMU_SCREENDUMP=1: expose a human-monitor unix socket and,
+  # once the boot signal is seen, grab a PPM screendump of the VGA
+  # console to $WORKDIR/<mode>.ppm (best effort; never fails boot).
+  local mon_args="-monitor none" mon_sock="" shot_file=""
+  if [ -n "${SAX_QEMU_SCREENDUMP:-}" ]; then
+    mon_sock="$WORKDIR/.monitor-$MODE.sock"
+    mon_args="-monitor unix:$mon_sock,server,nowait"
+    shot_file="$(cd "$WORKDIR" && pwd)/$MODE.ppm"
+    rm -f "$mon_sock" "$shot_file"
+  fi
   step "starting QEMU (timeout ${TIMEOUT}s, log: $RAW_LOG)"
   qemu-system-x86_64 \
     -m "$MEMORY" -smp "$SMP" -cpu max \
-    -display none -serial "file:$RAW_LOG" -monitor none -no-reboot \
+    -display none -serial "file:$RAW_LOG" $mon_args -no-reboot \
     "$@" &
   local qpid=$!
-  local waited=0
+  local waited=0 boot_ok=0
   while [ "$waited" -lt "$TIMEOUT" ]; do
     if boot_reached; then
       step "boot signal seen after ~${waited}s"
+      boot_ok=1
       break
     fi
     if ! kill -0 "$qpid" 2>/dev/null; then
@@ -108,6 +121,24 @@ run_vm() {
     sleep 5
     waited=$((waited + 5))
   done
+  if [ "$boot_ok" = "1" ] && [ -n "$shot_file" ]; then
+    python3 - "$mon_sock" "$shot_file" <<'PYEOF' || step "[warn] screendump failed (continuing)"
+import socket, sys, time
+sock_path, out_path = sys.argv[1], sys.argv[2]
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.settimeout(10)
+s.connect(sock_path)
+time.sleep(0.5)
+try:
+    s.recv(65536)
+except Exception:
+    pass
+s.sendall(f"screendump {out_path}\n".encode())
+time.sleep(2.0)
+s.close()
+PYEOF
+    [ -s "$shot_file" ] && step "screendump: $shot_file" || step "[warn] no screendump produced (continuing)"
+  fi
   stop_vm "$qpid"
   strip_log "$RAW_LOG" > "$PLAIN_LOG" || true
   echo "----- $PLAIN_LOG (head) -----"

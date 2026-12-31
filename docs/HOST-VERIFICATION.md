@@ -151,7 +151,12 @@ On the installed system from step D:
 ## G. APT repository publish (maintainer)
 
 Needs a domain and the maintainer GPG key
-(`packages/keyring/README.md`):
+(`packages/keyring/README.md`). The CI side is ready:
+`.github/workflows/repo.yml` (manual dispatch) builds, signs and
+pushes the aptly tree to the `apt-repo` branch
+(`https://raw.githubusercontent.com/sayan9168/sayanox-os/apt-repo`)
+once the `SAX_REPO_GPG_PRIVATE_KEY` secret is set; a domain can
+front the same output afterwards.
 
 - [ ] `deb.sayanox.org` DNS + TLS in place
 - [ ] `SAX_GPG_KEYID=<id> ./build/40-repo.sh publish`

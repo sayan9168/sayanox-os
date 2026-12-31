@@ -1,0 +1,105 @@
+name: Publish APT repository
+
+# Builds the sayanox-* .deb packages, signs an aptly repository
+# with the maintainer's archive key, and publishes it to the
+# orphan `apt-repo` branch (served at
+# https://raw.githubusercontent.com/<owner>/<repo>/apt-repo).
+#
+# Maintainer prerequisite (one-time): create a dedicated,
+# passphrase-less archive signing key (packages/keyring/README.md),
+# commit the exported public keyring to
+# packages/keyring/usr/share/keyrings/, and store the private key
+# in the repo secret SAX_REPO_GPG_PRIVATE_KEY (Settings →
+# Secrets and variables → Actions). The agent token used in
+# development sandboxes cannot manage repo secrets or the
+# deb.sayanox.org domain, so this workflow is maintainer-run.
+# Once published, a custom domain can front the same aptly
+# output; see packages/repo/README.md.
+#
+# Manual dispatch only — never runs automatically.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install repo tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aptly gnupg dpkg-dev
+
+      - name: Check out the Sayanox language repository
+        uses: actions/checkout@v4
+        with:
+          repository: sayan9168/sayanox
+          path: sayanox-lang
+
+      - name: Build the gen2 compiler (./sx target gen2)
+        run: |
+          cd sayanox-lang
+          ./sx target gen2
+
+      - name: Import signing key and refresh public keyring
+        env:
+          SAX_REPO_GPG_PRIVATE_KEY: ${{ secrets.SAX_REPO_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "${SAX_REPO_GPG_PRIVATE_KEY:-}" ]; then
+            echo "::error::SAX_REPO_GPG_PRIVATE_KEY secret is not set."
+            echo "Create a dedicated archive signing key, store the private key in this secret, and commit the exported public keyring (packages/keyring/README.md)."
+            exit 1
+          fi
+          printf '%s' "$SAX_REPO_GPG_PRIVATE_KEY" | gpg --batch --import
+          KEYID="$(gpg --batch --list-keys --with-colons | awk -F: '/^pub/{print $5; exit}')"
+          test -n "$KEYID"
+          echo "SAX_GPG_KEYID=$KEYID" >> "$GITHUB_ENV"
+          mkdir -p packages/keyring/usr/share/keyrings
+          gpg --batch --export "$KEYID" \
+            > packages/keyring/usr/share/keyrings/sayanox-archive-keyring.gpg
+          echo "signing key id: $KEYID"
+
+      - name: Build .deb packages (incl. sayanox-archive-keyring)
+        run: SAX_LANG_DIR="$GITHUB_WORKSPACE/sayanox-lang" make packages
+
+      - name: Initialise and publish signed aptly repository
+        run: |
+          ./build/40-repo.sh init
+          ./build/40-repo.sh publish
+          ls packages/repo/aptly-root/public/
+
+      - name: Push published repository to apt-repo branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PUB="$GITHUB_WORKSPACE/packages/repo/aptly-root/public"
+          test -d "$PUB/dists/trixie"
+          PUBLISH_DIR="$RUNNER_TEMP/apt-repo"
+          mkdir -p "$PUBLISH_DIR"
+          cp -a "$PUB"/. "$PUBLISH_DIR"/
+          cd "$PUBLISH_DIR"
+          git init -b main
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -m "Publish Sayanox APT repository (run $GITHUB_RUN_ID)"
+          git push --force \
+            "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" \
+            HEAD:apt-repo
+          echo "Published to branch apt-repo."
+          echo "Client source (deb822), with sayanox-archive-keyring installed:"
+          echo "  Types: deb"
+          echo "  URIs: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/apt-repo"
+          echo "  Suites: trixie"
+          echo "  Components: main"
+          echo "  Signed-By: /usr/share/keyrings/sayanox-archive-keyring.gpg"

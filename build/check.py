@@ -134,6 +134,7 @@ REQUIRED = [
     "website/logo.svg",
     ".github/workflows/pages.yml",
     ".github/workflows/iso.yml",
+    ".github/workflows/repo.yml",
     "docs/DISTROWATCH.md",
 ]
 
