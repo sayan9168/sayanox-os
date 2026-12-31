@@ -165,8 +165,11 @@ EOF
   # Any failure aborts the build (set -e) — never silently ship the
   # unsigned ISO as if it were Secure Boot capable.
   if [ "${SAX_SECURE_BOOT:-0}" = "1" ]; then
-    SHIM="/usr/lib/shim/shimx64.efi.signed"
-    SGRUB="/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"
+    # Paths overridable via SAX_SHIM_EFI / SAX_SGRUB_EFI (CI uses
+    # Debian's signed chain even on an Ubuntu runner, whose shim
+    # does not trust the Debian kernel signing cert).
+    SHIM="${SAX_SHIM_EFI:-/usr/lib/shim/shimx64.efi.signed}"
+    SGRUB="${SAX_SGRUB_EFI:-/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed}"
     if [ ! -f "$SHIM" ] || [ ! -f "$SGRUB" ]; then
       err "SAX_SECURE_BOOT=1 needs shim-signed + grub-efi-amd64-signed on the build host"
       return 1

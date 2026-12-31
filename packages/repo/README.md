@@ -19,6 +19,18 @@ live image (shipped disabled until publishing) and the
 `sayanox-archive-keyring` package for `Signed-By` verification.
 After publishing, flip the sources entry to `Enabled: yes`.
 
+## GitHub Actions publish (maintainer-run)
+
+`.github/workflows/repo.yml` (manual dispatch) builds the packages,
+refreshes the public keyring from the `SAX_REPO_GPG_PRIVATE_KEY`
+secret, signs with aptly, and pushes the published tree to the
+orphan `apt-repo` branch, served at
+`https://raw.githubusercontent.com/sayan9168/sayanox-os/apt-repo`
+(append `dists/trixie/InRelease` etc. as usual). A custom domain
+such as `deb.sayanox.org` can later front the same aptly output —
+point its web root at the published tree and update the `URIs:`
+line in `overlay/etc/apt/sources.list.d/sayanox.sources`.
+
 ## Hard constraints
 
 - Only `.deb` packages — never a new package format

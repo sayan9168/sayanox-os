@@ -52,7 +52,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 gnupg debian-archive-keyring mtools ovmf shim-signed grub-efi-amd64-signed sbsigntool
+          sudo apt-get install -y mmdebstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 gnupg debian-archive-keyring mtools ovmf shim-signed grub-efi-amd64-signed sbsigntool imagemagick
 
       - name: Check out the Sayanox language repository
         uses: actions/checkout@v4
@@ -107,8 +107,8 @@ jobs:
           ./build/70-qemu-smoke.sh direct sayanox-1.0.0.iso qemu-logs
           ./build/70-qemu-smoke.sh safe sayanox-1.0.0.iso qemu-logs
           ./build/70-qemu-smoke.sh text sayanox-1.0.0.iso qemu-logs
-          ./build/70-qemu-smoke.sh bios sayanox-1.0.0.iso qemu-logs
-          ./build/70-qemu-smoke.sh uefi sayanox-1.0.0.iso qemu-logs
+          SAX_QEMU_SCREENDUMP=1 ./build/70-qemu-smoke.sh bios sayanox-1.0.0.iso qemu-logs
+          SAX_QEMU_SCREENDUMP=1 ./build/70-qemu-smoke.sh uefi sayanox-1.0.0.iso qemu-logs
 
       # Secure Boot variant: rebuild the ISO with Debian's signed
       # shim chain (SAX_SECURE_BOOT=1), verify the EFI signature,
@@ -116,8 +116,25 @@ jobs:
       - name: Build Secure Boot ISO variant (signed shim chain)
         run: |
           set -o pipefail
+          # Use Debian's signed shim+GRUB (trixie) even on this
+          # Ubuntu runner: Ubuntu's shim does not trust the Debian
+          # kernel signing cert, which hung the OVMF kernel load in
+          # runs 52830137206/52838499914. Trusted: yes is safe here
+          # -- the verify step below cryptographically requires a
+          # Microsoft signature on BOOTX64.EFI via sbverify.
+          printf '%s\n' 'Types: deb' 'URIs: http://deb.debian.org/debian' 'Suites: trixie' 'Components: main' 'Architectures: amd64' 'Trusted: yes' \
+            | sudo tee /etc/apt/sources.list.d/debian-trixie.sources >/dev/null
+          sudo apt-get update -o Acquire::AllowInsecureRepositories=true
+          mkdir -p /tmp/debian-sb/root
+          ( cd /tmp/debian-sb && apt-get download -t trixie shim-signed grub-efi-amd64-signed )
+          ls -lh /tmp/debian-sb/*.deb
+          for d in /tmp/debian-sb/*.deb; do dpkg-deb -x "$d" /tmp/debian-sb/root; done
+          ls -lh /tmp/debian-sb/root/usr/lib/shim/shimx64.efi.signed \
+                 /tmp/debian-sb/root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed
           sudo env SAX_ROOTFS="$PWD/rootfs" SAX_SECURE_BOOT=1 \
             SAX_ISO="$PWD/sayanox-1.0.0-secureboot.iso" \
+            SAX_SHIM_EFI="/tmp/debian-sb/root/usr/lib/shim/shimx64.efi.signed" \
+            SAX_SGRUB_EFI="/tmp/debian-sb/root/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" \
             ./build/20-iso.sh iso 2>&1 | tee secureboot-iso-build.log
 
       - name: Verify Secure Boot ISO (checksum + Microsoft signature)
@@ -140,22 +157,16 @@ jobs:
           # the Debian kernel (informational, not gating).
           xorriso -osirrox on -indev sayanox-1.0.0-secureboot.iso \
             -extract /live/vmlinuz /tmp/sbcheck/vmlinuz >/dev/null
+          mkdir -p qemu-logs
+          sbverify --list /tmp/sbcheck/vmlinuz > qemu-logs/kernel-sbverify.txt 2>&1 || true
           echo "----- sbverify --list /live/vmlinuz -----"
-          sbverify --list /tmp/sbcheck/vmlinuz 2>&1 | head -20 || true
+          head -20 qemu-logs/kernel-sbverify.txt || true
 
-      # Non-gating for now: the runner's Ubuntu shim does not trust
-      # the Debian kernel signing cert (embedded only in Debian's
-      # shim), so linuxefi kernel loading hangs under OVMF here
-      # (runs 52830137206/52838499914) even though the signed chain
-      # itself verifies and GRUB runs under enforced Secure Boot.
-      # The gating checks are the signature verification above;
-      # on-hardware Secure Boot boot remains the Phase 6 E gate
-      # (docs/HOST-VERIFICATION.md). Revisit if the runner gains a
-      # Debian shim or enrolled Debian certs.
+      # Boot the Secure Boot ISO under OVMF with enrolled keys.
+      # The ISO now carries Debian's signed shim (see build step
+      # above), which trusts the Debian kernel signing cert, so
+      # the full MS -> shim -> GRUB -> kernel chain can verify.
       - name: Boot Secure Boot ISO in QEMU (OVMF, keys enrolled)
-        continue-on-error: true
-        env:
-          SAX_QEMU_TIMEOUT: "420"
         run: |
           ./build/70-qemu-smoke.sh secureboot sayanox-1.0.0-secureboot.iso qemu-logs
 
@@ -176,6 +187,27 @@ jobs:
             sayanox-1.0.0-secureboot.iso
             sayanox-1.0.0-secureboot.iso.sha256
           retention-days: 30
+
+      # Real boot screenshots (VGA screendumps from the BIOS/UEFI
+      # boot tests) for the website/DistroWatch listing. Best
+      # effort: missing dumps just leave the directory empty.
+      - name: Convert boot screenshots to PNG
+        run: |
+          mkdir -p screenshots
+          for f in qemu-logs/bios.ppm qemu-logs/uefi.ppm; do
+            if [ -s "$f" ]; then
+              convert "$f" "screenshots/$(basename "$f" .ppm)-boot.png" && echo "converted $f"
+            fi
+          done
+          ls -lh screenshots/ || true
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sayanox-boot-screenshots
+          path: screenshots/
+          retention-days: 90
+          if-no-files-found: ignore
 
       - name: Publish GitHub Release
         if: github.event_name == 'push' || inputs.publish_release
