@@ -141,7 +141,7 @@ sayanox-os/
 │   └── calamares/          # settings.conf, branding/sayanox, modules/
 ├── packages/repo/          # Phase 2 APT repo placeholder (deb.sayanox.org)
 │   └── README.md
-├── website/                # Phase 3 — project website (GitHub Pages)
+├── website/                # Phase 3 — project website (GitHub Pages; live: sayanox-os.vercel.app)
 │   ├── index.html
 │   └── logo.svg
 ├── .github/workflows/ci.yml    # CI: checks + gen2 build + smoke test

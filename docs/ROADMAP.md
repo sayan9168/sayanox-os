@@ -74,8 +74,8 @@ the debs, aptly publish (domain + signing key).
 ## Phase 6 — Release verification (1.0.0 gate)
 
 [x] Host verification kit: build/60-verify.sh (check/run, make verify) + docs/HOST-VERIFICATION.md checklist (ISO build, QEMU BIOS/UEFI, Calamares install + LUKS, Secure Boot, installed-system smoke, repo publish, website/DistroWatch) with sign-off table
-[ ] Execute on a Debian 13 host + hardware (sections B–F must pass on the tagged commit) — CI portions done: B (ISO build) + C (QEMU boot matrix + screenshots) pass (runs 52848840865/52932925879); E signature gate passes with Debian's shim (kernel signer: Debian Secure Boot Signer 2022; signed GRUB runs under SB in OVMF, kernel-load-from-CD hangs in the QEMU test env — hardware check pending); D/F remain host steps; G code-ready (repo.yml, needs secret+domain); H screenshots captured (Pages enable + submission pending)
-[ ] Publish deb.sayanox.org (domain + GPG key) and enable GitHub Pages
+[ ] Execute on a Debian 13 host + hardware (sections B–F must pass on the tagged commit) — CI portions done: B (ISO build) + C (QEMU boot matrix + screenshots) pass (runs 52848840865/52932925879); E signature gate passes with Debian's shim (kernel signer: Debian Secure Boot Signer 2022; signed GRUB runs under SB in OVMF, kernel-load-from-CD hangs in the QEMU test env — hardware check pending); D/F remain host steps; G code-ready (repo.yml, needs secret+domain); H screenshots captured; website live at sayanox-os.vercel.app (Vercel, 2026-12-31); DistroWatch submission pending)
+[ ] Publish deb.sayanox.org (domain + GPG key); GitHub Pages optional (website live on Vercel)
 [ ] Milestone: sayanox-1.0.0 release
 
 ---

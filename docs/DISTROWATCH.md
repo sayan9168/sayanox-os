@@ -55,5 +55,6 @@ en_US.UTF-8; Bengali support is an optional add-on.
 - [ ] Boot test in QEMU (live session reaches Plasma)
 - [ ] Installer test (Calamares install → reboot into installed system)
 - [ ] Screenshots: live desktop, installer welcome, `sx doctor`
-- [ ] Verify the GitHub Pages website is live (pages.yml deployed)
+- [x] Website live: https://sayanox-os.vercel.app (deployed from
+      `website/` on Vercel, 2026-12-31; GitHub Pages mirror optional)
 - [ ] Submit at https://distrowatch.com/newdistro.php
