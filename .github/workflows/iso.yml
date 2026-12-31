@@ -241,17 +241,40 @@ jobs:
           retention-days: 90
           if-no-files-found: ignore
 
+      # NOTE: `gh release upload --clobber` deletes the old assets
+      # before uploading, so a mid-upload failure can leave the
+      # release empty (run 52925727383 did exactly that). Retry
+      # the upload and verify the asset count afterwards; the
+      # whole step is tee'd to publish.log for diagnostics.
       - name: Publish GitHub Release
         if: github.event_name == 'push' || inputs.publish_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -o pipefail
           tag="${{ inputs.tag || github.ref_name }}"
-          echo "Publishing release $tag"
-          gh release create "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 \
-            --title "Sayanox OS 1.0.0" \
-            --notes "Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares installer). Verify with: sha256sum -c sayanox-1.0.0.iso.sha256. Built by the Build ISO workflow from commit $(git rev-parse --short HEAD). If the release asset is unavailable (2 GB limit), download the workflow artifact of the same run name." \
-          || gh release upload "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 --clobber
+          {
+            echo "Publishing release $tag"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "release $tag exists -- uploading assets with retries"
+              ok=""
+              for attempt in 1 2 3; do
+                if gh release upload "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 --clobber; then
+                  ok=1; break
+                fi
+                echo "upload attempt $attempt failed -- retrying in 15s"
+                sleep 15
+              done
+              test -n "$ok"
+            else
+              gh release create "$tag" sayanox-1.0.0.iso sayanox-1.0.0.iso.sha256 \
+                --title "Sayanox OS 1.0.0" \
+                --notes "Sayanox OS 1.0.0 live ISO (x86_64, KDE Plasma 6, Calamares installer). Verify with: sha256sum -c sayanox-1.0.0.iso.sha256. Built by the Build ISO workflow from commit $(git rev-parse --short HEAD). If the release asset is unavailable (2 GB limit), download the workflow artifact of the same run name."
+            fi
+            nassets="$(gh release view "$tag" --json assets --jq '.assets | length')"
+            echo "release $tag asset count: $nassets"
+            test "$nassets" -ge 2
+          } 2>&1 | tee publish.log
 
       # Diagnostics upload/report live at the very end so they see
       # every stage's log (including qemu-boot.log from the
@@ -266,6 +289,7 @@ jobs:
             branding.log
             iso-build.log
             secureboot-iso-build.log
+            publish.log
             qemu-logs/
           retention-days: 30
           if-no-files-found: ignore
@@ -282,7 +306,7 @@ jobs:
             echo "ISO workflow run $GITHUB_RUN_ID failed."
             echo "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Commit: $GITHUB_SHA"
-            for f in bootstrap.log branding.log iso-build.log secureboot-iso-build.log qemu-logs/kernel-sbverify.txt qemu-logs/*.plain.log; do
+            for f in bootstrap.log branding.log iso-build.log secureboot-iso-build.log publish.log qemu-logs/kernel-sbverify.txt qemu-logs/*.plain.log; do
               if [ -f "$f" ]; then
                 echo ""
                 echo "===== tail of $f ====="
