@@ -177,7 +177,10 @@ front the same output afterwards.
 - [ ] Repo Settings → Pages → Source: GitHub Actions (the
       `pages.yml` workflow deploys `website/`)
       (blocked for the agent token: Pages API returns 403 —
-      one-time maintainer Settings click)
+      one-time maintainer Settings click. The website is live
+      meanwhile at https://sayanox-os.vercel.app — deployed from
+      `website/` on Vercel 2026-12-31 — so Pages is now an
+      optional mirror, not a blocker.)
 - [x] Screenshots from steps C/D/F for the listing
       (CI captures real BIOS/UEFI boot screendumps into the
       `sayanox-boot-screenshots` artifact — run 52932925879;
@@ -189,7 +192,7 @@ front the same output afterwards.
 | Attempt | Date | Tester | Commit | ISO sha256 (short) | B | C | D | E | F | G | H |
 |---------|------|--------|--------|--------------------|---|---|---|---|---|---|---|
 | 1 | 2026-12-30 | CI (Build ISO run 52848840865) | d00fdc5 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial) | pending (host) | partial: signature + GRUB under SB pass; kernel-load hang on Ubuntu-shim OVMF (see E) | pending (host) | pending (domain+key) | pending (Pages enable) |
-| 2 | 2026-12-31 | CI (Build ISO run 52932925879) | fc4f6c8 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial + screenshots) | pending (host) | partial: Debian-shim chain signature-gated, GRUB runs under SB; OVMF CD kernel-load hang (probe non-gating) | pending (host) | pending (secret+domain; repo.yml ready) | partial: screenshots captured; Pages enable pending |
+| 2 | 2026-12-31 | CI (Build ISO run 52932925879) | fc4f6c8 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial + screenshots) | pending (host) | partial: Debian-shim chain signature-gated, GRUB runs under SB; OVMF CD kernel-load hang (probe non-gating) | pending (host) | pending (secret+domain; repo.yml ready) | screenshots captured; website live (sayanox-os.vercel.app) |
 
 Release rule: all of B–F pass on the tagged commit before
 `sayanox-1.0.0` is announced; G/H may follow immediately after.
