@@ -126,22 +126,21 @@ jobs:
           # from the diagnostics artifact/issue (run 52902077946
           # failed before the old tee started).
           {
-            printf '%s\n' 'Types: deb' 'URIs: http://deb.debian.org/debian' 'Suites: trixie' 'Components: main' 'Architectures: amd64' 'Trusted: yes' \
-              | sudo tee /etc/apt/sources.list.d/debian-trixie.sources >/dev/null
-            sudo apt-get update -o Acquire::AllowInsecureRepositories=true || true
+            # Fetch Debian's .debs straight from the pool: apt on
+            # this runner cannot verify the trixie repo (NO_PUBKEY
+            # in run 52907351491) and silently fell back to
+            # Ubuntu's shim-signed/grub packages. The verify step's
+            # sbverify Microsoft-signature gate protects integrity.
             mkdir -p /tmp/debian-sb/root
-            ( cd /tmp/debian-sb && apt-get download -t trixie shim-signed grub-efi-amd64-signed ) || true
-            if ! ls /tmp/debian-sb/*.deb >/dev/null 2>&1; then
-              echo "apt download empty/failed -- falling back to direct pool fetch"
-              for spec in "s/shim-signed shim-signed" "g/grub2 grub-efi-amd64-signed"; do
-                set -- $spec
-                dir="$1"; name="$2"
-                file="$(curl -fsSL "http://deb.debian.org/debian/pool/main/$dir/" | grep -oE "${name}_[^\"]*_amd64\.deb" | sort -V | tail -n 1)"
-                test -n "$file"
-                echo "fetching $dir/$file"
-                curl -fsSL -o "/tmp/debian-sb/$file" "http://deb.debian.org/debian/pool/main/$dir/$file"
-              done
-            fi
+            for spec in "s/shim-signed shim-signed" "g/grub2 grub-efi-amd64-signed"; do
+              set -- $spec
+              dir="$1"; name="$2"
+              file="$(curl -fsSL "http://deb.debian.org/debian/pool/main/$dir/" | grep -oE "${name}_[^\"]*_amd64\.deb" | sort -V | tail -n 1)"
+              test -n "$file"
+              echo "fetching $name -> $file"
+              curl -fsSL --retry 3 -o "/tmp/debian-sb/$file" "http://deb.debian.org/debian/pool/main/$dir/$file"
+              echo "package: $(dpkg-deb -f "/tmp/debian-sb/$file" Package) $(dpkg-deb -f "/tmp/debian-sb/$file" Version)"
+            done
             ls -lh /tmp/debian-sb/*.deb
             for d in /tmp/debian-sb/*.deb; do dpkg-deb -x "$d" /tmp/debian-sb/root; done
             SHIM_EFI="$(find /tmp/debian-sb/root -name 'shimx64.efi.signed' | head -n 1)"
