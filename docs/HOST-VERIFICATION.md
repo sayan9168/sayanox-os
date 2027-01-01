@@ -193,6 +193,7 @@ front the same output afterwards.
 |---------|------|--------|--------|--------------------|---|---|---|---|---|---|---|
 | 1 | 2026-12-30 | CI (Build ISO run 52848840865) | d00fdc5 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial) | pending (host) | partial: signature + GRUB under SB pass; kernel-load hang on Ubuntu-shim OVMF (see E) | pending (host) | pending (domain+key) | pending (Pages enable) |
 | 2 | 2026-12-31 | CI (Build ISO run 52932925879) | fc4f6c8 | in Release asset sayanox-1.0.0.iso.sha256 (1,461,594,112 B) | pass (CI) | pass (CI serial + screenshots) | pending (host) | partial: Debian-shim chain signature-gated, GRUB runs under SB; OVMF CD kernel-load hang (probe non-gating) | pending (host) | pending (secret+domain; repo.yml ready) | screenshots captured; website live (sayanox-os.vercel.app) |
+| 3 | 2026-12-31 | CI (Build ISO run 53109329651, hardening+language batch) | 5fb0311 | in run artifact sayanox-1.0.0-iso (verification run; Release publishing follows separately) | pass (CI) | pass (CI serial + screenshots) | pending (host) | partial: same as row 2 (Debian-shim signature gate pass; OVMF CD probe non-gating) | pending (host) | pending (secret+domain; repo.yml ready) | screenshots captured; website live (sayanox-os.vercel.app) |
 
 Release rule: all of B–F pass on the tagged commit before
 `sayanox-1.0.0` is announced; G/H may follow immediately after.
