@@ -1,0 +1,6 @@
+// Sayanox OS: automatic security updates (unattended-upgrades).
+// Package-list refresh daily, security upgrades unattended,
+// old package files autocleaned weekly.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";

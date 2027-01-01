@@ -21,10 +21,11 @@
 #   SAX_PROFILE          standard (default) or low (Phase 4 low-spec:
 #                        text-mode defaults unless SAX_DESKTOP/SAX_INSTALLER
 #                        are set explicitly)
-#   SAX_BENGALI=1        Also install the Bengali IME (fcitx5-bengali) and
-#                        TTS (espeak-ng) and generate bn_IN.UTF-8 (Phase 4).
-#                        Default locale stays en_US.UTF-8 either way;
-#                        fonts-lohit-beng-bengali is always included.
+#   SAX_BENGALI=1        Also install the Bengali TTS (espeak-ng). The
+#                        Bengali IME (IBus+m17n), bn_IN.UTF-8 locale and
+#                        fonts are part of the default Plasma/language
+#                        support since the hardening+language batch.
+#                        Default locale stays en_US.UTF-8 either way.
 #   SAX_PACKAGES_DIR     Directory with built sayanox-* .deb packages
 #                        (default: build/packages; Phase 2, optional)
 #
@@ -274,6 +275,16 @@ EOF
     step "7. Desktop disabled (SAX_DESKTOP=none) - text-mode live session, default target graphical via multi-user"
     ln -sf /usr/lib/systemd/system/multi-user.target "$ROOTFS_DIR/etc/systemd/system/default.target"
   fi
+
+  step "7b. Security services (nftables firewall + AppArmor) enable"
+  # Deterministic symlinks like sddm above; package maintainer
+  # scripts also enable these, the links make it explicit.
+  mkdir -p "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants" \
+           "$ROOTFS_DIR/etc/systemd/system/sysinit.target.wants"
+  ln -sf /usr/lib/systemd/system/nftables.service \
+    "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/nftables.service"
+  ln -sf /usr/lib/systemd/system/apparmor.service \
+    "$ROOTFS_DIR/etc/systemd/system/sysinit.target.wants/apparmor.service"
 
   step "8. Sayanox packages (Phase 2 .sa tools, if built with: make packages)"
   local pkgdir="${SAX_PACKAGES_DIR:-$REPO_ROOT/build/packages}"
