@@ -44,11 +44,24 @@ make dc_second_line(content: str) -> str {
   give out
 }
 
+// 1/0: does the sysctl at path equal want? /proc files report size
+// 0, so read through cat (same workaround as the meminfo check).
+make dc_sysctl_eq(path: str, want: str, tmpf: str) -> num {
+  hold result = 0
+  hold cmd1 = concat("cat ", path)
+  hold cmd = concat(cmd1, " 2>/dev/null")
+  hold got = pr_capture(cmd, tmpf)
+  when string_eq(tx_trim(got), want) == 1 {
+    hold result = 1
+  }
+  give result
+}
+
 hold argc = arg_count()
 when argc > 1 {
   when string_eq(arg(1), "--help") or string_eq(arg(1), "-h") {
     show "Usage: sayanox-doctor [--help]"
-    show "Check OS identity, Sayanox installation, locale, network, privileges."
+    show "Check OS identity, Sayanox installation, locale, network, privileges, security hardening."
     hold done_h = exit(0)
   }
   show concat("sayanox-doctor: unknown option: ", arg(1))
@@ -217,6 +230,74 @@ when string_eq(dest, "00000000") and string_eq(gateway, "00000000") == 0 and len
   hold passed = passed + 1
 } otherwise {
   show "[WARN] no default gateway found (offline?)"
+  hold warned = warned + 1
+}
+
+// 16. Kernel pointer restriction (security hardening, sysctl.d).
+hold kptr_ok = dc_sysctl_eq("/proc/sys/kernel/kptr_restrict", "2", "/tmp/sayanox-doctor-sysctl.txt")
+when kptr_ok == 1 {
+  show "[OK]   security: kernel.kptr_restrict=2 (kernel pointers hidden)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] security: kernel.kptr_restrict is not 2 (99-sayanox-hardening.conf)"
+  hold warned = warned + 1
+}
+
+// 17. ASLR (security hardening, sysctl.d).
+hold aslr_ok = dc_sysctl_eq("/proc/sys/kernel/randomize_va_space", "2", "/tmp/sayanox-doctor-sysctl.txt")
+when aslr_ok == 1 {
+  show "[OK]   security: ASLR fully enabled (randomize_va_space=2)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] security: ASLR not fully enabled (99-sayanox-hardening.conf)"
+  hold warned = warned + 1
+}
+
+// 18. zram swap (smoothness under memory pressure).
+hold swaps = pr_capture("cat /proc/swaps 2>/dev/null", "/tmp/sayanox-doctor-swaps.txt")
+when tx_contains(swaps, "/dev/zram") == 1 {
+  show "[OK]   zram compressed RAM swap active (smooth under memory pressure)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] no zram swap found (systemd-zram-generator.conf)"
+  hold warned = warned + 1
+}
+
+// 19. AppArmor MAC (security hardening).
+when path_kind("/sys/kernel/security/apparmor") == 2 {
+  show "[OK]   security: AppArmor active (mandatory access control on)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] security: AppArmor not active (/sys/kernel/security/apparmor missing)"
+  hold warned = warned + 1
+}
+
+// 20. Firewall (nftables default-drop ruleset from overlay).
+hold fwstate = pr_capture("systemctl is-active nftables 2>/dev/null", "/tmp/sayanox-doctor-fw.txt")
+when string_eq(tx_trim(fwstate), "active") == 1 {
+  show "[OK]   security: nftables firewall active (default-drop inbound)"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] security: nftables firewall not active (systemctl enable nftables)"
+  hold warned = warned + 1
+}
+
+// 21. Automatic security updates configured.
+when path_kind("/etc/apt/apt.conf.d/50unattended-upgrades") == 1 {
+  show "[OK]   security: unattended Debian-Security updates configured"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] security: unattended-upgrades not configured (50unattended-upgrades)"
+  hold warned = warned + 1
+}
+
+// 22. TCP BBR congestion control (smoother networking at any RTT).
+hold bbr_ok = dc_sysctl_eq("/proc/sys/net/ipv4/tcp_congestion_control", "bbr", "/tmp/sayanox-doctor-sysctl.txt")
+when bbr_ok == 1 {
+  show "[OK]   network tuning: TCP BBR congestion control active"
+  hold passed = passed + 1
+} otherwise {
+  show "[WARN] network tuning: TCP congestion control is not bbr (98-sayanox-perf.conf)"
   hold warned = warned + 1
 }
 

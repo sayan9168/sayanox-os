@@ -136,6 +136,20 @@ REQUIRED = [
     ".github/workflows/iso.yml",
     ".github/workflows/repo.yml",
     "docs/DISTROWATCH.md",
+    # Security hardening + all-language support overlays
+    "overlay/etc/sysctl.d/99-sayanox-hardening.conf",
+    "overlay/etc/sysctl.d/98-sayanox-perf.conf",
+    "overlay/etc/modprobe.d/99-sayanox-blacklist.conf",
+    "overlay/etc/modules-load.d/sayanox-bbr.conf",
+    "overlay/etc/security/pwquality.conf",
+    "overlay/etc/sudoers.d/99-sayanox-hardening",
+    "overlay/etc/apt/apt.conf.d/20auto-upgrades",
+    "overlay/etc/apt/apt.conf.d/50unattended-upgrades",
+    "overlay/etc/nftables.conf",
+    "overlay/etc/systemd/zram-generator.conf",
+    "overlay/etc/systemd/journald.conf.d/99-sayanox.conf",
+    "overlay/etc/profile.d/99-sayanox-umask.sh",
+    "overlay/etc/xdg/autostart/ibus.desktop",
 ]
 
 failures = []

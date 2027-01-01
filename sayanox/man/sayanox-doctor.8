@@ -64,6 +64,25 @@ Root filesystem free space of at least 1 GiB (warning only).
 Available memory of at least 256 MiB (warning only).
 .IP \- 2
 Default route present (warning only).
+.IP \- 2
+Kernel pointer restriction
+.I kernel.kptr_restrict=2
+(warning only).
+.IP \- 2
+ASLR fully enabled
+.I kernel.randomize_va_space=2
+(warning only).
+.IP \- 2
+zram compressed RAM swap active (warning only).
+.IP \- 2
+AppArmor active (warning only).
+.IP \- 2
+.B nftables
+firewall active (warning only).
+.IP \- 2
+Unattended Debian-Security updates configured (warning only).
+.IP \- 2
+TCP BBR congestion control active (warning only).
 .PP
 A summary line reports the counts of each result.
 .SH OPTIONS
@@ -87,4 +106,4 @@ Usage error (unknown option).
 .BR sx (8),
 .BR sayanox-fetch (8)
 .SH VERSION
-Sayanox OS 1.0.0 (checks 13-15 added). Written in Sayanox (.sa).
+Sayanox OS 1.0.0 (checks 16-22: security hardening). Written in Sayanox (.sa).

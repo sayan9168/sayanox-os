@@ -1,0 +1,5 @@
+# Sayanox OS sudo hardening (installed system; the live ISO's
+# passwordless-sudo drop-in is separate and live-session only).
+# Re-authenticate after 5 minutes idle; 3 password tries per run.
+Defaults timestamp_timeout=5
+Defaults passwd_tries=3

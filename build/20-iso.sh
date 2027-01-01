@@ -131,17 +131,17 @@ export theme
 
 menuentry "Sayanox OS (Live)" {
   set gfxpayload=keep
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 quiet splash console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, safe graphics)" {
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 nomodeset console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, text mode)" {
-  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
+  linux   /live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
   initrd  /live/initrd.img
 }
 EOF
@@ -211,17 +211,17 @@ set timeout=5
 search --no-floppy --file /live/vmlinuz --set=root
 
 menuentry "Sayanox OS (Live)" {
-  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox quiet splash console=tty0 console=ttyS0,115200n8
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 quiet splash console=tty0 console=ttyS0,115200n8
   initrd     (\$root)/live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, safe graphics)" {
-  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox nomodeset console=tty0 console=ttyS0,115200n8
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 nomodeset console=tty0 console=ttyS0,115200n8
   initrd     (\$root)/live/initrd.img
 }
 
 menuentry "Sayanox OS (Live, text mode)" {
-  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
+  linuxefi   (\$root)/live/vmlinuz boot=live components username=$LIVE_USER hostname=sayanox slab_nomerge page_alloc.shuffle=1 systemd.unit=multi-user.target console=tty0 console=ttyS0,115200n8
   initrd     (\$root)/live/initrd.img
 }
 EOF

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IBus
+# Sayanox OS: Fcitx5 is the default input-method framework in KDE.
+# IBus (with the m17n Indic engines incl. Bengali) is installed for
+# Bengali typing; pick it in System Settings -> Keyboard -> Input
+# Method to autostart it for your user instead of Fcitx5.
+Hidden=true
